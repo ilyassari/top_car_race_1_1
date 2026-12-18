@@ -9,3 +9,7 @@ data/highscore.json
 *.egg-info/
 dist/
 build/
+*.AppImage
+linuxdeploy.AppImage
+appimagetool.AppImage
+linuxdeploy-plugin-python.AppImage
