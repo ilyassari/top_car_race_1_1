@@ -50,6 +50,9 @@ ROW_SIZE_WEIGHTS = ((1, 70), (2, 20), (3, 5), (4, 4), (5, 1))
 ROW_GAP_MIN = 360
 ROW_GAP_MAX = 460
 
+# Speed smoothing
+SPEED_ACCEL = 5.0   # seconds to reach target speed
+
 # UI Font sizes
 FONT_TITLE_SIZE = 54
 FONT_LARGE_SIZE = 36

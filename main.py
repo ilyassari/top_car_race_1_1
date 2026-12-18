@@ -24,6 +24,7 @@ from settings import (
     ROAD_SCROLL_FACTOR, WING_GAP_ABOVE_FUEL_BAR,
     JUMP_TARGET_GAP_PX, JUMP_CLEAR_MARGIN_PX, SIGN_INTERVAL_M,
     LANES, WHITE, RED, GOLD, DARK_OVERLAY,
+    SPEED_ACCEL,
 )
 from game.background import make_background
 from game.player import PlayerCar, RivalCar
@@ -115,6 +116,8 @@ class Game:
         self._highscores_return_state = MENU
 
         self.input = InputManager()
+        self._current_speed = 9.0  # start at base speed (9 + difficulty 0)
+        self.SPEED_ACCEL = SPEED_ACCEL
 
         self.state = MENU
         self.state_time = 0.0
@@ -368,20 +371,29 @@ class Game:
     # ------------------------------------------------------------------ #
     # Update
     # ------------------------------------------------------------------ #
-    def _world_speed(self):
-        """Pixels per frame based on difficulty and held keys."""
+    def _world_speed(self, dt=1/60):
+        """Pixels per frame based on difficulty and held keys, with smooth acceleration."""
         if self.play_time < 120:
             difficulty = min(4, int(self.play_time // 30))
         else:
             difficulty = min(11, 4 + int((self.play_time - 120) // 45))
-        speed = 9 + difficulty  # base speed 9..20
+        target_speed = 9 + difficulty  # base speed 9..20
         if self.input.is_pressed(pygame.K_UP):
-            speed += 8
-        return min(20, speed)  # cap at 20
+            target_speed += 8
+        target_speed = min(20, target_speed)  # cap at 20
+        
+        # Smooth acceleration/deceleration
+        speed_diff = target_speed - self._current_speed
+        self._current_speed += speed_diff * self.SPEED_ACCEL * dt
+        return min(20, max(0, self._current_speed))
 
     def _rival_closing_speed_px_per_sec(self):
-        """Rival approach speed towards player (px/s, sprite speed)."""
-        effective_speed = self._world_speed() * ROAD_SCROLL_FACTOR
+        """Rival approach speed towards player (px/s, sprite speed).
+
+        Uses dt=0 so the smoothed speed is read without advancing it
+        (the main update() call is responsible for advancing).
+        """
+        effective_speed = self._world_speed(0) * ROAD_SCROLL_FACTOR
         return max(1.0, effective_speed - 2.0) * 60.0
 
     def _jump_duration_for_player(self):
@@ -435,7 +447,7 @@ class Game:
 
         self.play_time += dt
         # Road scroll factor applied so ground scrolls slower than logical speed.
-        world_speed = self._world_speed() * ROAD_SCROLL_FACTOR
+        world_speed = self._world_speed(dt) * ROAD_SCROLL_FACTOR
         dist_px = world_speed * dt * 60  # pixels travelled this frame
 
         self.all_lines.update(speed=dist_px)
