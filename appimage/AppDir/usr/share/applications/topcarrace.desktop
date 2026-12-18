@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name: Top Car Race 1.1
+Comment: A lane-based 2D arcade car racing game built with Pygame
+Exec: /home/ellez/Projects/top_car_race_1_1/appimage/AppDir/AppRun
+Icon: /home/ellez/Projects/top_car_race_1_1/assets/images/cover.png
+Type: Application
+
+StartupOptions:
+    OnAcademyStartupDirectory= $APPDIR/usr/share
+    HiddenFromRightClick= yes
+
+Categories: Games;

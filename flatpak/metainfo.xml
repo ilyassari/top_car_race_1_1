@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop">
+  <id>org.ilyassari.TopCarRace</id>
+  <name>Top Car Race 1.1</name>
+  <summary>A lane-based 2D arcade car racing game</summary>
+  <description>
+    <p>Dodge rival cars, jump over traffic, collect fuel and shields, and drive as far as you can before your fuel runs out!</p>
+    <p>Features:</p>
+    <ul>
+      <li>Smooth lane switching with tilt animation</li>
+      <li>Dynamic jump system (0.9s-6.0s air time)</li>
+      <li>Shield power-up (6 seconds or first hit)</li>
+      <li>Procedural road with decorations and distance signs</li>
+      <li>Persistent high score records</li>
+      <li>Background music and sound effects</li>
+      <li>On-screen keyboard for name entry</li>
+    </ul>
+  </description>
+  <url type="homepage">https://github.com/ilyassari/top_car_race_1_1</url>
+  <url type="bugtracker">https://github.com/ilyassari/top_car_race_1_1/issues</url>
+  <project_license>MIT</project_license>
+  <categories>
+    <category>Game</category>
+    <category>ArcadeGame</category>
+  </categories>
+  <screenshots>
+    <screenshot type="default">
+      <image>assets/images/cover.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.1.0" date="2024-12-19">
+      <description>
+        <p>Initial Flatpak release</p>
+      </description>
+    </release>
+  </releases>
+</component>
