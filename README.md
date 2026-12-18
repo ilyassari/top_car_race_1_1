@@ -16,6 +16,12 @@ pip install -r requirements.txt
 python3 main.py
 ```
 
+## Game Cover Art
+
+The game artwork is displayed below (16:9 aspect ratio):
+
+![Top Car Race 1.1](assets/images/cover.png)
+
 ## Controls
 
 | Key | Action |
@@ -59,5 +65,6 @@ highscore.py         # Persistent records manager (highscore.json)
 virtual_keyboard.py  # On-screen keyboard grid for record name entry
 sounds.py            # BackgroundMusic and SoundEffects
 utils.py             # Legacy helper wrappers
+images/              # Game cover art (16:9 PNG)
 assets/              # Sprites and audio files
 ```
