@@ -2,13 +2,13 @@
 import math
 import pygame
 
-from wing_indicator import make_wing_image
-from config import (
+from game.wing_indicator import make_wing_image
+from settings import (
     SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, RED, GOLD, DIM, LABEL_COLOR,
     FONT_TITLE_SIZE, FONT_LARGE_SIZE, FONT_MEDIUM_SIZE, FONT_SMALL_SIZE, FONT_TINY_SIZE,
     WING_GAP_ABOVE_FUEL_BAR,
 )
-from virtual_keyboard import KEY_OK, KEY_DELETE, KEY_SPACE
+from game.virtual_keyboard import KEY_OK, KEY_DELETE, KEY_SPACE
 
 
 class Renderer:

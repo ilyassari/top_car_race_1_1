@@ -9,7 +9,7 @@
 
 import pygame
 
-from config import ASSETS_DIR
+from settings import ASSETS_DIR
 
 
 class BackgroundMusic:

@@ -1,7 +1,7 @@
 """Asset loading helper: images, sounds, fonts cached and loaded once."""
 import pygame
 from pathlib import Path
-from config import ASSETS_DIR
+from settings import ASSETS_DIR
 
 ASSET_ROOT = Path(__file__).resolve().parent.parent / "assets"
 _image_cache = {}

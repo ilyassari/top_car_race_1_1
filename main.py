@@ -18,27 +18,27 @@ import sys
 
 import pygame
 
-from config import (
+from settings import (
     SCREEN_WIDTH, SCREEN_HEIGHT, FPS,
     COUNTDOWN_DURATION, SHIELD_DURATION, RIVAL_PASS_POINTS,
     ROAD_SCROLL_FACTOR, WING_GAP_ABOVE_FUEL_BAR,
     JUMP_TARGET_GAP_PX, JUMP_CLEAR_MARGIN_PX, SIGN_INTERVAL_M,
     LANES, WHITE, RED, GOLD, DARK_OVERLAY,
 )
-from background import make_background
-from car import PlayerCar, RivalCar
-from check_point import ScoreCounter
-from decor import Decor, RoadSign
-from fuel import Fuel, FuelBar
-from lane import create_lines
-from highscore import DEFAULT_NAME, HighScore
-from shield import ShieldPickup
-from sounds import BackgroundMusic, SoundEffects
-from virtual_keyboard import KEY_DELETE, KEY_OK, KEY_SPACE, VirtualKeyboard
-from wing_indicator import make_wing_image
-from assets_manager import load_image
-from input_manager import InputManager
-from renderer import Renderer
+from game.background import make_background
+from game.player import PlayerCar, RivalCar
+from game.check_point import ScoreCounter
+from game.decor import Decor, RoadSign
+from game.fuel import Fuel, FuelBar
+from game.lane import create_lines
+from game.highscore import DEFAULT_NAME, HighScore
+from game.shield import ShieldPickup
+from game.sounds import BackgroundMusic, SoundEffects
+from game.virtual_keyboard import KEY_DELETE, KEY_OK, KEY_SPACE, VirtualKeyboard
+from game.wing_indicator import make_wing_image
+from game.assets import load_image
+from game.input_manager import InputManager
+from game.renderer import Renderer
 
 
 # Game states

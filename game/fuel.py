@@ -4,8 +4,8 @@ import random
 
 import pygame
 
-from config import LANES
-from assets_manager import load_image
+from settings import LANES
+from game.assets import load_image
 
 MAX_FUEL = 500.0
 FUEL_BAR_HEIGHT = 280

@@ -8,7 +8,7 @@ import random
 
 import pygame
 
-from config import LANES, ROAD_LEFT, ROAD_RIGHT
+from settings import LANES, ROAD_LEFT, ROAD_RIGHT
 
 GRASS = (24, 92, 44)
 GRASS_DARK = (18, 74, 36)

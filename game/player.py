@@ -4,8 +4,8 @@ import random
 
 import pygame
 
-from config import LANES, BODY_X_NORMAL, BODY_X_JUMP
-from assets_manager import load_image
+from settings import LANES, BODY_X_NORMAL, BODY_X_JUMP
+from game.assets import load_image
 
 
 def _clip_body_x(image, left, right):
