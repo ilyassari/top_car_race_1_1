@@ -53,6 +53,17 @@ ROW_GAP_MAX = 460
 # Speed smoothing
 SPEED_ACCEL = 5.0   # seconds to reach target speed
 
+# Sound effect volumes (0.0 .. 1.0); countdown is intentionally quieter
+SFX_DEFAULT_VOLUME = 0.7
+SFX_VOLUMES = {
+    "countdown": 0.35,   # too loud by default; lower it
+    "jumping": 0.7,
+    "passing": 0.7,
+    "hit_rival": 0.8,
+    "gather_fuel": 0.7,
+    "game_over": 0.8,
+}
+
 # UI Font sizes
 FONT_TITLE_SIZE = 54
 FONT_LARGE_SIZE = 36

@@ -8,8 +8,9 @@
 """
 
 import pygame
+from pathlib import Path
 
-from settings import ASSETS_DIR
+from settings import ASSETS_DIR, SFX_DEFAULT_VOLUME, SFX_VOLUMES
 
 
 class BackgroundMusic:
@@ -59,11 +60,11 @@ class BackgroundMusic:
 
 class SoundEffects:
     """Ses dosyalarından biri eksikse oyun yine de çalışır (ses=None).
-
+    
     Her efektin ayrılmış bir kanalı olur; efekt çalarken aynı efekt
     tekrar istenirse üst üste binmemesi için istek yoksayılır.
     """
-
+    
     FILES = {
         "countdown": "sounds/countdown.wav",
         "jumping": "sounds/jumping.wav",
@@ -72,10 +73,11 @@ class SoundEffects:
         "gather_fuel": "sounds/gather_fuel.wav",
         "game_over": "sounds/game_over.wav",
     }
-
-    def __init__(self):
+    
+    def __init__(self, volume=SFX_DEFAULT_VOLUME):
+        self.volume = volume
         self._sounds = {
-            name: self._load(filename) for name, filename in self.FILES.items()
+            name: self._load(filename, volume) for name, filename in self.FILES.items()
         }
         try:
             self._channels = {
@@ -85,12 +87,45 @@ class SoundEffects:
         except pygame.error:
             self._channels = {}
 
-    @staticmethod
-    def _load(filename):
+    @classmethod
+    def _load(cls, filename, base_volume=SFX_DEFAULT_VOLUME):
         try:
-            return pygame.mixer.Sound(str(ASSETS_DIR / filename))
+            sound = pygame.mixer.Sound(str(ASSETS_DIR / filename))
+            name = cls._name_from_filename(filename)
+            sound.set_volume(base_volume * SFX_VOLUMES.get(name, 1.0))
+            return sound
         except (pygame.error, FileNotFoundError):
             return None
+
+    @staticmethod
+    def _name_from_filename(filename):
+        """'sounds/countdown.wav' -> 'countdown'"""
+        stem = Path(filename).stem
+        return stem
+
+    def set_volume(self, volume):
+        """Set base volume for all sound effects (individual ratios are kept)."""
+        self.volume = volume
+        for name, sound in self._sounds.items():
+            if sound is None:
+                continue
+            try:
+                sound.set_volume(volume * SFX_VOLUMES.get(name, 1.0))
+            except pygame.error:
+                pass
+
+    def set_muted(self, muted):
+        """Mute/unmute all sound effects while keeping individual volume ratios."""
+        for name, sound in self._sounds.items():
+            if sound is None:
+                continue
+            try:
+                if muted:
+                    sound.set_volume(0.0)
+                else:
+                    sound.set_volume(self.volume * SFX_VOLUMES.get(name, 1.0))
+            except pygame.error:
+                pass
 
     def _play(self, name):
         sound = self._sounds.get(name)

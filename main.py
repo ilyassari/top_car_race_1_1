@@ -24,7 +24,7 @@ from settings import (
     ROAD_SCROLL_FACTOR, WING_GAP_ABOVE_FUEL_BAR,
     JUMP_TARGET_GAP_PX, JUMP_CLEAR_MARGIN_PX, SIGN_INTERVAL_M,
     LANES, WHITE, RED, GOLD, DARK_OVERLAY,
-    SPEED_ACCEL,
+    SPEED_ACCEL, SFX_DEFAULT_VOLUME,
 )
 from game.background import make_background
 from game.player import PlayerCar, RivalCar
@@ -82,7 +82,7 @@ class Game:
         self.muted = False
 
         self.background_music = BackgroundMusic()
-        self.sounds = SoundEffects()
+        self.sounds = SoundEffects(volume=SFX_DEFAULT_VOLUME)
 
         # Procedural background (grass, asphalt, edge lines).
         self.background = make_background(SCREEN_WIDTH, SCREEN_HEIGHT)
