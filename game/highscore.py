@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-HIGHSCORE_FILE = BASE_DIR.parent / "highscore.json"
+HIGHSCORE_FILE = BASE_DIR.parent / "data" / "highscore.json"
 
 CATEGORIES = ("score", "distance_m", "duration", "rivals")
 DEFAULT_NAME = "PLAYER"
