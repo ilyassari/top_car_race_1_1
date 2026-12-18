@@ -1,5 +1,7 @@
 # Top Car Race 1.1
 
+![Top Car Race 1.1](assets/images/cover.png)
+
 A lane-based 2D arcade car racing game built with Pygame: dodge rival cars, jump over traffic, collect fuel and shields, and drive as far as you can before your fuel runs out!
 
 ## Installation
@@ -16,11 +18,6 @@ pip install -r requirements.txt
 python3 main.py
 ```
 
-## Game Cover Art
-
-The game artwork is displayed below (16:9 aspect ratio):
-
-![Top Car Race 1.1](assets/images/cover.png)
 
 ## Controls
 
