@@ -14,7 +14,7 @@ def pickup_image():
     """Yerdeki kalkan öğesinin küçük hâli (bir kez üretilip cache'lenir)."""
     global _pickup_image
     if _pickup_image is None:
-        original = load_image("shield.png")
+        original = load_image("images/shield.png")
         _pickup_image = pygame.transform.smoothscale(original, (56, 56))
     return _pickup_image
 

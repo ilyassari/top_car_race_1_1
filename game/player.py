@@ -40,8 +40,8 @@ class PlayerCar(pygame.sprite.Sprite):
 
     def __init__(self, x, y):
         super().__init__()
-        self.normal_image = load_image("red_car.png")
-        self.jump_image = load_image("red_car_jump.png")
+        self.normal_image = load_image("images/red_car.png")
+        self.jump_image = load_image("images/red_car_jump.png")
         self.image = self.normal_image
         self.rect = self.image.get_rect()
         self.rect.centerx = x
@@ -280,7 +280,7 @@ class RivalCar(pygame.sprite.Sprite):
 
     def __init__(self, x, y):
         super().__init__()
-        self.image = load_image("white_car.png")
+        self.image = load_image("images/white_car.png")
         self.rect = self.image.get_rect()
         self.rect.centerx = x
         self.rect.centery = y

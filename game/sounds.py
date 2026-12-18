@@ -15,7 +15,7 @@ from settings import ASSETS_DIR
 class BackgroundMusic:
     def __init__(self, volume=0.45):
         self.volume = volume
-        self.path = str(ASSETS_DIR / "background.mp3")
+        self.path = str(ASSETS_DIR / "sounds/background.mp3")
         self._loaded = False
         self._playing = False
         try:
@@ -65,12 +65,12 @@ class SoundEffects:
     """
 
     FILES = {
-        "countdown": "countdown.wav",
-        "jumping": "jumping.wav",
-        "passing": "passing.wav",
-        "hit_rival": "hit_rival.wav",
-        "gather_fuel": "gather_fuel.wav",
-        "game_over": "game_over.wav",
+        "countdown": "sounds/countdown.wav",
+        "jumping": "sounds/jumping.wav",
+        "passing": "sounds/passing.wav",
+        "hit_rival": "sounds/hit_rival.wav",
+        "gather_fuel": "sounds/gather_fuel.wav",
+        "game_over": "sounds/game_over.wav",
     }
 
     def __init__(self):

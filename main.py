@@ -85,7 +85,7 @@ class Game:
 
         # Procedural background (grass, asphalt, edge lines).
         self.background = make_background(SCREEN_WIDTH, SCREEN_HEIGHT)
-        self.keys_image = load_image("keys.png")
+        self.keys_image = load_image("images/keys.png")
 
         # Semi-transparent dark overlay for menu/pause/game over.
         self.overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
@@ -103,7 +103,7 @@ class Game:
 
         # Shield bubble: shield.png scaled to car size.
         self.shield_bubble_base = pygame.transform.smoothscale(
-            load_image("shield.png"), (150, 195)
+            load_image("images/shield.png"), (150, 195)
         )
 
         self.score = ScoreCounter()

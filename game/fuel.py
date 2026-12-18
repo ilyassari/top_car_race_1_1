@@ -111,7 +111,7 @@ class Fuel(pygame.sprite.Sprite):
 
     def __init__(self, x, y):
         super().__init__()
-        self.image = load_image("fuel.png")
+        self.image = load_image("images/fuel.png")
         self.rect = self.image.get_rect()
         self.rect.centerx = x
         self.rect.bottom = y
