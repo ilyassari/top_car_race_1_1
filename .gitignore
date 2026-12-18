@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.py[cod]
+highscore.json
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+*.egg-info/
+dist/
+build/
