@@ -9,6 +9,8 @@ data/highscore.json
 *.egg-info/
 dist/
 build/
+linux/build-tools/
+linux/Top_Car_Race_1.1-x86_64.AppImage
 *.AppImage
 linuxdeploy.AppImage
 appimagetool.AppImage
