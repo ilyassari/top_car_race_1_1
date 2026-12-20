@@ -34,9 +34,8 @@ jobs:
       - name: Run build script
         shell: powershell
         run: |
-          cd release/windows/windows_build
           & ".\venv\Scripts\Activate.ps1"
-          python build_windows.py
+          python release/windows/windows_build/build_windows.py
 
       - name: Verify build artifact
         shell: powershell
