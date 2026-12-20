@@ -28,6 +28,7 @@ jobs:
           pip install pyinstaller pillow
 
       - name: Copy project files to release/windows
+        shell: bash
         run: |
           cp -r assets game settings.py requirements.txt README.md data release/windows/
 
