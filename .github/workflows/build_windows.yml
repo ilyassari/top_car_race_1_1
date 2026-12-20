@@ -44,7 +44,7 @@ jobs:
       - name: Verify build artifact
         shell: powershell
         run: |
-          if (Test-Path "dist\Top Car Race 1.1.exe") {
+          if (Test-Path "release\windows\dist\Top Car Race 1.1.exe") {
               Write-Host "Build succeeded"
           } else {
               Write-Error "Build failed"
