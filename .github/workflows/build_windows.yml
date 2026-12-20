@@ -30,7 +30,7 @@ jobs:
       - name: Copy project files to release/windows
         shell: bash
         run: |
-          cp -r assets game * settings.py requirements.txt README.md data release/windows/
+          cp -r assets game main.py settings.py requirements.txt README.md release/windows/
 
       - name: Run build script
         shell: powershell
