@@ -15,3 +15,8 @@ linux/Top_Car_Race_1.1-x86_64.AppImage
 linuxdeploy.AppImage
 appimagetool.AppImage
 linuxdeploy-plugin-python.AppImage
+# Windows dağıtım dosyaları (PyInstaller çıktısı)
+release/windows/dist/
+release/windows/build/
+release/windows/*.spec
+release/windows/*.ico
