@@ -26,6 +26,10 @@ jobs:
           pip install --upgrade pip
           pip install pyinstaller pillow
 
+      - name: Copy assets to release/windows
+        run: |
+          cp -r assets release/windows/
+
       - name: Run build script
         run: |
           cd release/windows/windows_build
