@@ -37,6 +37,7 @@ jobs:
       - name: Run build script
         shell: powershell
         run: |
+          $env:PYTHONIOENCODING = "utf-8"
           & ".\venv\Scripts\Activate.ps1"
           python release/windows/windows_build/build_windows.py
 
