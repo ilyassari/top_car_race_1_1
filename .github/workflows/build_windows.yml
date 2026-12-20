@@ -31,6 +31,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p release/windows/data
+          cp data/highscore.json release/windows/data/
           cp -r assets game main.py settings.py requirements.txt README.md release/windows/
 
       - name: Run build script
