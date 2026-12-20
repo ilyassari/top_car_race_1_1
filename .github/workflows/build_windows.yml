@@ -27,9 +27,9 @@ jobs:
           pip install --upgrade pip
           pip install pyinstaller pillow
 
-      - name: Copy assets to release/windows
+      - name: Copy project files to release/windows
         run: |
-          cp -r assets release/windows/
+          cp -r assets game settings.py requirements.txt README.md data release/windows/
 
       - name: Run build script
         shell: powershell
