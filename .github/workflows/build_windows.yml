@@ -20,9 +20,10 @@ jobs:
           python-version: '3.11'
 
       - name: Create virtual environment and install dependencies
+        shell: powershell
         run: |
           python -m venv venv
-          .\venv\Scripts\activate
+          & ".\venv\Scripts\activate.ps1"
           pip install --upgrade pip
           pip install pyinstaller pillow
 
@@ -31,9 +32,10 @@ jobs:
           cp -r assets release/windows/
 
       - name: Run build script
+        shell: powershell
         run: |
           cd release/windows/windows_build
-          .\venv\Scripts\activate
+          & ".\venv\Scripts\activate.ps1"
           python build_windows.py
 
       - name: Verify build artifact
