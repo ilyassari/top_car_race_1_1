@@ -30,6 +30,7 @@ jobs:
       - name: Copy project files to release/windows
         shell: bash
         run: |
+          mkdir -p release/windows/data
           cp -r assets game main.py settings.py requirements.txt README.md data release/windows/
 
       - name: Run build script
