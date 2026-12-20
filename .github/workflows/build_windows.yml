@@ -1,0 +1,49 @@
+name: Build Windows .exe for Top Car Race 1.1
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Create virtual environment and install dependencies
+        run: |
+          python -m venv venv
+          .\venv\Scripts\activate
+          pip install --upgrade pip
+          pip install pyinstaller pillow
+
+      - name: Run build script
+        run: |
+          cd release/windows/windows_build
+          .\venv\Scripts\activate
+          python build_windows.py
+
+      - name: Verify build artifact
+        shell: powershell
+        run: |
+          if (Test-Path "dist\Top Car Race 1.1.exe") {
+              Write-Host "Build succeeded"
+          } else {
+              Write-Error "Build failed"
+              exit 1
+          }
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TopCarRace1.1-EXE
+          path: "release/windows/dist/Top Car Race 1.1.exe"
