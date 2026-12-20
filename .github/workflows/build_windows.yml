@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p release/windows/data
-          cp data/highscore.json release/windows/data/
+          echo '{"score":{"value":0,"name":""},"distance_m":{"value":0,"name":""},"duration":{"value":0,"name":""},"rivals":{"value":0,"name":""}}' > release/windows/data/highscore.json
           cp -r assets game main.py settings.py requirements.txt README.md release/windows/
 
       - name: Run build script
