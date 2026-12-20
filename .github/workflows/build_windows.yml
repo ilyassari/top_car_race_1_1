@@ -23,7 +23,7 @@ jobs:
         shell: powershell
         run: |
           python -m venv venv
-          & ".\venv\Scripts\activate.ps1"
+          & ".\venv\Scripts\Activate.ps1"
           pip install --upgrade pip
           pip install pyinstaller pillow
 
@@ -35,7 +35,7 @@ jobs:
         shell: powershell
         run: |
           cd release/windows/windows_build
-          & ".\venv\Scripts\activate.ps1"
+          & ".\venv\Scripts\Activate.ps1"
           python build_windows.py
 
       - name: Verify build artifact
