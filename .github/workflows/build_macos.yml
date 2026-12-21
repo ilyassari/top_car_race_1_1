@@ -29,14 +29,14 @@ jobs:
           pip install pyinstaller pillow
 
       - name: Copy project files to release/mac
-        working-directory: .
         run: |
           mkdir -p release/mac
           cp -r assets game main.py settings.py requirements.txt README.md release/mac/
 
       - name: Run macOS build script
-        working-directory: release/mac
-        run: python3 build_mac.py
+        run: |
+          cd release/mac
+          python3 build_mac.py
 
       - name: Verify .app bundle exists
         run: |
@@ -48,8 +48,9 @@ jobs:
           fi
 
       - name: Create .app.zip
-        working-directory: release/mac/dist
-        run: zip -r "Top Car Race 1.1.app.zip" "Top Car Race 1.1.app"
+        run: |
+          cd dist
+          zip -r "Top Car Race 1.1.app.zip" "Top Car Race 1.1.app"
 
       - name: Upload .app.zip to GitHub Release v1.1
         env:
