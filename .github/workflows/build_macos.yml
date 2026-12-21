@@ -35,7 +35,7 @@ jobs:
           cd release/mac
           python3 build_mac.py
 
-      - name: Verify .app bundle
+      - name: Verify .app bundle exists
         run: |
           if [ -d "dist/Top Car Race 1.1.app" ]; then
             echo "Build successful"
@@ -50,11 +50,3 @@ jobs:
           name: TopCarRace1.1-macOS
           path: |
             release/mac/dist/Top\ Car\ Race\ 1.1.app
-
-      - name: Upload .dmg artifact (if exists)
-        if: |
-          success() && [ -f release/mac/dist/TopCarRace-1.1.dmg ]
-        uses: actions/upload-artifact@v4
-        with:
-          name: TopCarRace1.1-macOS-dmg
-          path: release/mac/dist/TopCarRace-1.1.dmg
