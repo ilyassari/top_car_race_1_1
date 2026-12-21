@@ -29,7 +29,7 @@ jobs:
       - name: Copy project files to release/mac
         run: |
           mkdir -p release/mac/data
-          cp -r assets game settings.py main.py README.md release/mac/
+          cp -r assets game main.py settings.py requirements.txt README.md data/* release/mac/data/
 
       - name: Run macOS build script
         run: |

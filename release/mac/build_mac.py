@@ -125,7 +125,7 @@ def create_info_plist():
 def create_spec():
     """Create PyInstaller spec file for macOS."""
     icon_path = convert_icon()
-    spec_content = f'''# -*- mode: python ; coding: utf-8 -*-
+    spec_content = f"""# -*- mode: python ; coding: utf-8 -*-
 
 block_cipher = None
 
@@ -191,7 +191,7 @@ app = BUNDLE(
     info_plist_content='''
 {create_info_plist()}''',
 )
-'''
+"""
 
     with open(SPEC_FILE, 'w') as f:
         f.write(spec_content)
