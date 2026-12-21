@@ -1,6 +1,9 @@
 """Asset loading helper: images, sounds, fonts cached and loaded once."""
-import pygame
+import sys
 from pathlib import Path
+
+import pygame
+
 from settings import ASSETS_DIR
 
 ASSET_ROOT = Path(__file__).resolve().parent.parent / "assets"
@@ -19,6 +22,29 @@ def load_image(name):
             pass
         _image_cache[name] = surface
     return _image_cache[name]
+
+
+def set_windows_app_id():
+    """Group this game separately from Python before SDL creates its window."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        set_id = ctypes.WinDLL("shell32").SetCurrentProcessExplicitAppUserModelID
+        set_id.argtypes = [ctypes.c_wchar_p]
+        set_id.restype = ctypes.HRESULT
+        set_id("TopCarRace.Game")
+    except (ImportError, AttributeError, OSError):
+        # SDL can still set the window icon without Windows taskbar grouping.
+        pass
+
+
+def window_icon():
+    """Fit the classic red car diagonally into the square title-bar icon."""
+    car = pygame.transform.rotate(load_image("images/red_car.png"), -45)
+    body = car.subsurface(car.get_bounding_rect())
+    return pygame.transform.smoothscale(body, (32, 32))
 
 
 def load_sound(name):

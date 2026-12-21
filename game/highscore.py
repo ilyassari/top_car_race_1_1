@@ -5,8 +5,9 @@ Data is stored in ``highscore.json`` as one record per category:
 where records are kept; if the file is missing or broken, all records start from 0.
 """
 
-import json
 from pathlib import Path
+
+from game.local_data import read_json, write_json
 
 BASE_DIR = Path(__file__).resolve().parent
 HIGHSCORE_FILE = BASE_DIR.parent / "data" / "highscore.json"
@@ -21,16 +22,12 @@ class HighScore:
 
     def __init__(self, path=HIGHSCORE_FILE):
         self.path = Path(path)
+        self.last_save_ok = True
         self.data = {cat: {"value": 0, "name": ""} for cat in CATEGORIES}
         self._load()
 
     def _load(self):
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return  # yok/bozuk: sıfırdan başla
-        if not isinstance(raw, dict):
-            return
+        raw = read_json(self.path)
         for cat in CATEGORIES:
             entry = raw.get(cat)
             if not isinstance(entry, dict):
@@ -74,13 +71,7 @@ class HighScore:
                 continue
             if value > self.data[cat]["value"]:
                 self.data[cat] = {"value": value, "name": clean}
-        try:
-            self.path.write_text(
-                json.dumps(self.data, ensure_ascii=False, indent=2),
-                encoding="utf-8",
-            )
-        except OSError:
-            pass
+        self.last_save_ok = write_json(self.path, self.data)
         return categories
 
     def entry(self, category):

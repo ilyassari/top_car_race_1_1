@@ -3,8 +3,8 @@
 Üst üste binmeyi önleme:
 - BackgroundMusic dosyayı bir kez yükler; play() zaten çalıyorsa
   hiçbir şey yapmaz (menüde başlayan müzik oyuna geçince yeniden başlamaz).
-- Her ses efektinin kendi kanalı vardır; aynı efekt hâlâ çalarken
-  tekrar istenirse istek yoksayılır, sesler üst üste binmez.
+- Geri sayımda her adım önceki sesi keser. Diğer efektler kendi
+  kanallarında çalarken tekrar başlatılmaz.
 """
 
 import pygame
@@ -61,8 +61,7 @@ class BackgroundMusic:
 class SoundEffects:
     """Ses dosyalarından biri eksikse oyun yine de çalışır (ses=None).
     
-    Her efektin ayrılmış bir kanalı olur; efekt çalarken aynı efekt
-    tekrar istenirse üst üste binmemesi için istek yoksayılır.
+    Geri sayım adımları ortak bir kanal kullanır.
     """
     
     FILES = {
@@ -79,13 +78,40 @@ class SoundEffects:
         self._sounds = {
             name: self._load(filename, volume) for name, filename in self.FILES.items()
         }
+        self._countdown_steps = self._split_countdown(self._sounds.pop("countdown", None))
         try:
+            available = pygame.mixer.get_num_channels()
             self._channels = {
                 name: pygame.mixer.Channel(index)
-                for index, name in enumerate(self.FILES)
+                for index, name in enumerate(self.FILES) if index < available
             }
         except pygame.error:
             self._channels = {}
+
+    @staticmethod
+    def _split_countdown(sound):
+        """Split the decoded WAV at quiet boundaries around 3, 2, 1 and GO."""
+        mixer = pygame.mixer.get_init()
+        if sound is None or mixer is None:
+            return ()
+        rate, bits, channels = mixer
+        frame_bytes = channels * (abs(bits) // 8)
+        # Seconds in the original recording. Use the mixer's resampled format.
+        spans = ((0.045, 0.760), (1.134, 1.850), (2.225, 2.945), (3.325, 5.220))
+        try:
+            raw = sound.get_raw()
+            clips = []
+            for start, end in spans:
+                first = round(start * rate) * frame_bytes
+                last = round(end * rate) * frame_bytes
+                if first >= len(raw):
+                    return ()
+                clip = pygame.mixer.Sound(buffer=raw[first:last])
+                clip.set_volume(sound.get_volume())
+                clips.append(clip)
+            return tuple(clips)
+        except (pygame.error, ValueError):
+            return ()
 
     @classmethod
     def _load(cls, filename, base_volume=SFX_DEFAULT_VOLUME):
@@ -106,6 +132,13 @@ class SoundEffects:
     def set_volume(self, volume):
         """Set base volume for all sound effects (individual ratios are kept)."""
         self.volume = volume
+        self._apply_volume(volume)
+
+    def set_muted(self, muted):
+        """Mute/unmute all sound effects while keeping individual volume ratios."""
+        self._apply_volume(0.0 if muted else self.volume)
+
+    def _apply_volume(self, volume):
         for name, sound in self._sounds.items():
             if sound is None:
                 continue
@@ -114,16 +147,9 @@ class SoundEffects:
             except pygame.error:
                 pass
 
-    def set_muted(self, muted):
-        """Mute/unmute all sound effects while keeping individual volume ratios."""
-        for name, sound in self._sounds.items():
-            if sound is None:
-                continue
+        for clip in self._countdown_steps:
             try:
-                if muted:
-                    sound.set_volume(0.0)
-                else:
-                    sound.set_volume(self.volume * SFX_VOLUMES.get(name, 1.0))
+                clip.set_volume(volume * SFX_VOLUMES["countdown"])
             except pygame.error:
                 pass
 
@@ -142,8 +168,16 @@ class SoundEffects:
         except pygame.error:
             pass
 
-    def play_countdown(self):
-        self._play("countdown")
+    def play_countdown(self, step):
+        """Play step 0..3 immediately, including when a race is restarted."""
+        channel = self._channels.get("countdown")
+        if (channel is None or not 0 <= step < len(self._countdown_steps)
+                or pygame.mixer.get_init() is None):
+            return
+        try:
+            channel.play(self._countdown_steps[step])
+        except pygame.error:
+            pass
 
     def play_jump(self):
         self._play("jumping")

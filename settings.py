@@ -1,7 +1,8 @@
-"""Central configuration constants for Top Car Race 1.1."""
+"""Central configuration constants for Top Car Race."""
 from pathlib import Path
 
 # Screen
+GAME_TITLE = "Top Car Race 1.2"
 SCREEN_WIDTH = 800
 SCREEN_HEIGHT = 600
 FPS = 60
@@ -15,7 +16,9 @@ DIM = (160, 160, 160)
 LABEL_COLOR = (35, 35, 35)
 
 # Gameplay
-COUNTDOWN_DURATION = 3.2       # seconds (3-2-1-GO!)
+COUNTDOWN_DURATION = 3         # one second per number
+GO_DURATION = 0.65             # "GO!" stays visible as driving starts
+START_PROTECTION_DURATION = 3.0
 SHIELD_DURATION = 6.0          # seconds (or first hit)
 RIVAL_PASS_POINTS = 25
 ROAD_SCROLL_FACTOR = 0.65
@@ -42,7 +45,16 @@ BODY_X_WHITE = (6, 73)
 MAX_FUEL = 500.0
 FUEL_BAR_HEIGHT = 280
 BASE_DRAIN_PER_SEC = 6.0
+BOOST_FUEL_EXTRA = 0.15        # +15% on top of speed-based consumption
 FUEL_BAR_WIDTH = 24
+
+# Lightning pickups and boost. Drain rates are units per second of play.
+MAX_POWER = 100.0
+POWER_PER_BOLT = 35.0
+POWER_IDLE_DRAIN = 3.5
+POWER_BOOST_DRAIN = 20.0
+POWER_SPEED_BONUS = 8.0
+POWER_SPACING = (1550, 1950)  # pixels of road between pickups
 
 # Lane
 LANES = (160, 280, 400, 520, 640)
@@ -50,8 +62,12 @@ ROW_SIZE_WEIGHTS = ((1, 70), (2, 20), (3, 5), (4, 4), (5, 1))
 ROW_GAP_MIN = 360
 ROW_GAP_MAX = 460
 
-# Speed smoothing
-SPEED_ACCEL = 5.0   # seconds to reach target speed
+# Cruising speed rises continuously after launch protection ends.
+START_SPEED = 9.0
+MAX_CRUISE_SPEED = 20.0
+CRUISE_ACCELERATION = 0.04  # one speed unit per 25 seconds of driving
+SPEED_PER_SIGN = 0.6       # extra cruising speed at each distance marker
+SPEED_ACCEL = 5.0   # response rate per second when approaching the target speed
 
 # Sound effect volumes (0.0 .. 1.0); countdown is intentionally quieter
 SFX_DEFAULT_VOLUME = 0.7
