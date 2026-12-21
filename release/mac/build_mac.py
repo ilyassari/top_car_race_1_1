@@ -245,7 +245,7 @@ def main():
     create_spec()
 
     # Build
-    run_cmd(f"pyinstaller {SPEC_FILE} --clean --windowed")
+    run_cmd(f"pyinstaller {SPEC_FILE} --clean")
 
     # Verify output
     app_path = Path(OUTPUT_DIR) / f"{APP_NAME}.app"
