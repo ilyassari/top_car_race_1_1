@@ -47,10 +47,10 @@ jobs:
             exit 1
           fi
 
-      - name: Create .app.zip
+      - name: Create .app.zip at repo root
         run: |
-          cd dist
-          zip -r "Top Car Race 1.1.app.zip" "Top Car Race 1.1.app"
+          cd release/mac/dist
+          zip -r "../Top Car Race 1.1.app.zip" "Top Car Race 1.1.app"
 
       - name: Upload .app.zip to GitHub Release v1.1
         env:
