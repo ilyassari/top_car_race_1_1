@@ -47,13 +47,13 @@ jobs:
             exit 1
           fi
 
-      - name: Create .app.zip at repo root
+      - name: Create .app.zip inside dist/
         run: |
-          cd release/mac/dist
-          zip -r "../Top Car Race 1.1.app.zip" "Top Car Race 1.1.app"
+          cd dist
+          zip -r "Top Car Race 1.1.app.zip" "Top Car Race 1.1.app"
 
       - name: Upload .app.zip to GitHub Release v1.1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1.1 "Top Car Race 1.1.app.zip#macOS App Bundle" --repo ${{ github.repository }}
+          gh release upload v1.1 "dist/Top Car Race 1.1.app.zip#macOS App Bundle" --repo ${{ github.repository }}
