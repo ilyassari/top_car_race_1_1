@@ -45,8 +45,8 @@ jobs:
             exit 1
           fi
 
-      - name: Upload .app bundle artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: TopCarRace1.1-macOS
-          path: release/mac/dist/*.app
+      - name: Upload .app bundle to GitHub Release v1.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v1.1 "dist/Top Car Race 1.1.app#macOS App Bundle" --repo ${{ github.repository }}
