@@ -136,7 +136,6 @@ a = Analysis(
     datas=[
         ('assets', 'assets'),
         ('game', 'game'),
-        ('data', 'data'),
         ('settings.py', '.'),
     ],
     hiddenimports=[
