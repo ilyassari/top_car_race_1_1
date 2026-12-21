@@ -20,21 +20,23 @@ jobs:
           python-version: '3.11'
 
       - name: Create virtual environment and install dependencies
+        run: python -m venv venv
+
+      - name: Activate venv and install dependencies
         run: |
-          python -m venv venv
           source venv/bin/activate
           pip install --upgrade pip
           pip install pyinstaller pillow
 
       - name: Copy project files to release/mac
+        working-directory: .
         run: |
           mkdir -p release/mac
           cp -r assets game main.py settings.py requirements.txt README.md release/mac/
 
       - name: Run macOS build script
-        run: |
-          cd release/mac
-          python3 build_mac.py
+        working-directory: release/mac
+        run: python3 build_mac.py
 
       - name: Verify .app bundle exists
         run: |
@@ -45,10 +47,9 @@ jobs:
             exit 1
           fi
 
-      - name: Create .app.zip artifact
-        run: |
-          cd release/mac/dist
-          zip -r "Top Car Race 1.1.app.zip" "Top Car Race 1.1.app"
+      - name: Create .app.zip
+        working-directory: release/mac/dist
+        run: zip -r "Top Car Race 1.1.app.zip" "Top Car Race 1.1.app"
 
       - name: Upload .app.zip to GitHub Release v1.1
         env:
