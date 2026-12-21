@@ -20,3 +20,9 @@ release/windows/dist/
 release/windows/build/
 release/windows/*.spec
 release/windows/*.ico
+# macOS build artifacts
+release/mac/dist/
+release/mac/build/
+release/mac/*.spec
+release/mac/*.icns
+release/mac/*.dmg
