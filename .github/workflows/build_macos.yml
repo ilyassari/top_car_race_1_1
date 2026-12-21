@@ -29,7 +29,8 @@ jobs:
       - name: Copy project files to release/mac
         run: |
           mkdir -p release/mac/data
-          cp -r assets game main.py settings.py requirements.txt README.md data/* release/mac/data/
+          echo '{"score":{"value":0,"name":""},"distance_m":{"value":0,"name":""},"duration":{"value":0,"name":""},"rivals":{"value":0,"name":""}}' > release/mac/data/highscore.json
+          cp -r assets game main.py settings.py requirements.txt README.md release/mac/
 
       - name: Run macOS build script
         run: |
