@@ -49,5 +49,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TopCarRace1.1-macOS
-          path: |
-            release/mac/dist/Top\ Car\ Race\ 1.1.app
+          path: release/mac/dist/*.app
