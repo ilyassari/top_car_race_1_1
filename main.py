@@ -1,13 +1,13 @@
-"""Top Car Race 1.1 — Lane-based car game with Pygame.
+"""Top Car Race — Lane-based car game with Pygame.
 
 Features:
-- Start menu, non-blocking 3-2-1 countdown (no time.sleep)
-- Pause (2), music toggle (3)
-- Increasing difficulty over time, UP to accelerate
+- Driver entry and non-blocking 3-2-1 countdown
+- Pause and resume (Esc), music toggle (2)
+- Increasing difficulty over time, collect lightning and hold the up arrow to boost
 - Smooth lane switching + tilt animation, jump shadow, cooldown-based jump
 - Score: distance + rival pass points, Game Over statistics
-- High scores: best score / longest distance / longest time / most rivals
-  stored in highscore.json; name entry via on-screen keyboard on new record
+- Choose a local nickname on each launch, switch player with Tab
+- Records are saved automatically under the active nickname
 - Procedural background, roadside decorations, km signs
 - Shield power-up (6s or first hit)
 - All timing dt-based (testable)
@@ -19,31 +19,41 @@ import sys
 import pygame
 
 from settings import (
-    SCREEN_WIDTH, SCREEN_HEIGHT, FPS,
-    COUNTDOWN_DURATION, SHIELD_DURATION, RIVAL_PASS_POINTS,
+    GAME_TITLE, SCREEN_WIDTH, SCREEN_HEIGHT, FPS,
+    COUNTDOWN_DURATION, GO_DURATION, START_PROTECTION_DURATION,
+    SHIELD_DURATION, RIVAL_PASS_POINTS,
     ROAD_SCROLL_FACTOR, WING_GAP_ABOVE_FUEL_BAR,
     JUMP_TARGET_GAP_PX, JUMP_CLEAR_MARGIN_PX, SIGN_INTERVAL_M,
     LANES, WHITE, RED, GOLD, DARK_OVERLAY,
-    SPEED_ACCEL, SFX_DEFAULT_VOLUME,
+    START_SPEED, MAX_CRUISE_SPEED, CRUISE_ACCELERATION, SPEED_PER_SIGN,
+    SPEED_ACCEL, SFX_DEFAULT_VOLUME, POWER_SPEED_BONUS, POWER_SPACING,
 )
-from game.background import make_background
+from game.maps import MapSelect, road_surface
 from game.player import PlayerCar, RivalCar
 from game.check_point import ScoreCounter
 from game.decor import Decor, RoadSign
+from game.entry import CUES, ENTRY_DURATION, DriverEntry
+from game.entry_audio import EntryAudio
 from game.fuel import Fuel, FuelBar
+from game.power import BOOST_KEY, PowerBar, PowerPickup
 from game.lane import create_lines
-from game.highscore import DEFAULT_NAME, HighScore
+from game.highscore import HighScore
 from game.shield import ShieldPickup
 from game.sounds import BackgroundMusic, SoundEffects
-from game.virtual_keyboard import KEY_DELETE, KEY_OK, KEY_SPACE, VirtualKeyboard
+from game.nickname import NicknameInput
 from game.wing_indicator import make_wing_image
-from game.assets import load_image
+from game.assets import load_image, set_windows_app_id, window_icon
 from game.input_manager import InputManager
+from game.garage import Garage
 from game.renderer import Renderer
 
 
 # Game states
+SPLASH = "splash"
 MENU = "menu"
+CAR_SELECT = "car_select"
+MAP_SELECT = "map_select"
+ENTRY = "entry"
 COUNTDOWN = "countdown"
 PLAYING = "playing"
 PAUSED = "paused"
@@ -56,10 +66,12 @@ HIGHSCORE_LABELS = {
     "score": "Highest Score",
     "distance_m": "Longest Distance",
     "duration": "Longest Duration",
-    "rivals": "Most Opponents",
+    "rivals": "Most Overtakes",
 }
 
-VK_TOP = 338
+BOOST_TAP_SECONDS = 0.15
+START_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE,
+              pygame.K_LEFT, pygame.K_UP, pygame.K_RIGHT)
 
 
 def _hitbox_collide(player, rival):
@@ -73,9 +85,12 @@ def _hitbox_collide(player, rival):
 
 class Game:
     def __init__(self):
+        set_windows_app_id()
         pygame.init()
         self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
-        pygame.display.set_caption("Top Car Race 1.1")
+        pygame.display.set_icon(window_icon())
+        pygame.display.set_caption(GAME_TITLE)
+        pygame.key.stop_text_input()
 
         self.clock = pygame.time.Clock()
         self.running = True
@@ -83,10 +98,15 @@ class Game:
 
         self.background_music = BackgroundMusic()
         self.sounds = SoundEffects(volume=SFX_DEFAULT_VOLUME)
+        self.entry_audio = EntryAudio()
+        self.entry = None
 
-        # Procedural background (grass, asphalt, edge lines).
-        self.background = make_background(SCREEN_WIDTH, SCREEN_HEIGHT)
+        self.map_index = 0
+        self.map_selector = None
         self.keys_image = load_image("images/keys.png")
+        self.paint_index = 0
+        self.model_index = 0
+        self.garage = None
 
         # Semi-transparent dark overlay for menu/pause/game over.
         self.overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
@@ -109,17 +129,16 @@ class Game:
 
         self.score = ScoreCounter()
         self.highscore = HighScore()
-        self.virtual_keyboard = VirtualKeyboard()
-        self._pending_highscores = []
-        self._pending_values = {}
-        self._just_broken = []
+        self.nickname = ""
+        self.profile_saved = True
+        self.nickname_input = NicknameInput(self.highscore.path.with_name("player.json"))
         self._highscores_return_state = MENU
 
         self.input = InputManager()
-        self._current_speed = 9.0  # start at base speed (9 + difficulty 0)
-        self.SPEED_ACCEL = SPEED_ACCEL
 
-        self.state = MENU
+        # Only the first trip to the menu links player, map and car selection.
+        self.initial_setup = True
+        self.state = SPLASH
         self.state_time = 0.0
         self.play_time = 0.0
         self.game_over_reason = ""
@@ -133,11 +152,16 @@ class Game:
     # World setup
     # ------------------------------------------------------------------ #
     def reset_world(self):
+        self.background = road_surface(self.map_index)
+        self._current_speed = START_SPEED
+        self._boost_fraction = 0.0
+        self.camera_y = 0.0
+        self._boost_tap_left = 0.0
         self.all_lines = create_lines()
 
-        # Roadside decorations (tree / pine / bush / rock)
+        # Classic uses separate props. Other maps have scenery on their road tiles.
         self.decor = pygame.sprite.Group()
-        for i in range(12):
+        for i in range(12 if self.map_index == 0 else 0):
             if random.random() < 0.5:
                 x = random.randint(30, 78)
             else:
@@ -151,13 +175,16 @@ class Game:
         rival_y = -120
         while rival_y > -2200:
             RivalCar.spawn_row(rival_y, self.rivals)
-            rival_y -= random.randint(
+            rival_y = min(r.rect.centery for r in self.rivals) - random.randint(
                 RivalCar.ROW_GAP_MIN, RivalCar.ROW_GAP_MAX
             )
 
-        self.player = PlayerCar(LANES[2], SCREEN_HEIGHT - 20)
+        self.player = self._new_player()
 
         self.fuel_bar = FuelBar()
+        self.power_bar = PowerBar(self.fuel_bar.rect)
+        self.power_pickups = pygame.sprite.Group()
+        self._next_bolt_px = 120.0
 
         self.fuels = pygame.sprite.Group()
         fuel = Fuel(random.choice(LANES), random.randint(-1000, -500))
@@ -177,9 +204,13 @@ class Game:
         # Jump ready pulse state
         self.jump_ready_pulse = 0.0
         self._jump_was_ready = True
+        self._jump_target = None
 
         self.score.reset()
         self.play_time = 0.0
+
+    def _new_player(self):
+        return PlayerCar(LANES[2], SCREEN_HEIGHT - 20, self.paint_index, self.model_index)
 
     def _ensure_rival_rows(self):
         """Spawn a new row if the topmost row has entered the buffer zone."""
@@ -196,17 +227,36 @@ class Game:
     # ------------------------------------------------------------------ #
     # State transitions
     # ------------------------------------------------------------------ #
-    def start_countdown(self):
+    def _start_entry(self):
         self.reset_world()
+        self.input.reset()
+        self.state = ENTRY
+        self.state_time = 0.0
+        self.entry = DriverEntry(self.player)
+        self._entry_cue = 0
+
+    def start_countdown(self):
+        if self.state != ENTRY:
+            self.reset_world()
+        self.entry = None
+        self.entry_audio.stop()
         self.state = COUNTDOWN
         self.state_time = 0.0
+        self._countdown_step = 0
         self.input.reset()
         self.background_music.play()
         if self.muted:
             self.background_music.set_muted(True)
-        self.sounds.play_countdown()
+        self.sounds.play_countdown(self._countdown_step)
+
+    @property
+    def start_protected(self):
+        return (self.state in (PLAYING, PAUSED)
+                and self.play_time < START_PROTECTION_DURATION - 1e-9)
 
     def to_menu(self):
+        self.entry = None
+        self.entry_audio.stop()
         self.reset_world()
         self.state = MENU
         self.state_time = 0.0
@@ -214,17 +264,9 @@ class Game:
         if self.muted:
             self.background_music.set_muted(True)
 
-    @staticmethod
-    def _format_duration(total_seconds):
-        total_seconds = max(0, int(total_seconds))
-        return f"{total_seconds // 60:02d}:{total_seconds % 60:02d}"
-
-    def _format_highscore_value(self, category, value):
-        if category == "distance_m":
-            return f"{int(value)} m"
-        if category == "duration":
-            return self._format_duration(value)
-        return str(int(value))
+    def _resume(self):
+        self.state = PLAYING
+        self.state_time = 0.0
 
     def _best_score(self):
         """Best score: single source of truth is highscore.json (HighScore)."""
@@ -239,53 +281,179 @@ class Game:
             "rivals": self.score.rivals_passed,
         }
 
-    def _confirm_highscores(self, name):
-        """Save broken records with given name and go to Game Over."""
-        self.highscore.save(name, self._pending_values, self._pending_highscores)
-        self._pending_highscores = []
-        self._pending_values = {}
-        self.state = GAME_OVER
+    def _open_name_entry(self):
+        self.input.reset()
+        self.nickname_input.reset(self.nickname)
+        self.state = NAME_ENTRY
         self.state_time = 0.0
+        pygame.key.start_text_input()
 
-    def _vk_origin(self):
-        return VirtualKeyboard.grid_layout(SCREEN_WIDTH, VK_TOP)
+    def _handle_name_entry(self, event):
+        entry = self.nickname_input
+        action = entry.handle_event(event)
+        if action is None:
+            return
+        if action == "remove":
+            removed = entry.selected
+            if entry.remove_selected(self.nickname) and self.nickname == removed:
+                self.nickname = ""
+            return
+        if action != "back":
+            if action == "new" and not entry.can_submit:
+                return
+            self.nickname = entry.name.strip() if action == "new" else entry.selected
+            self.profile_saved = entry.save(self.nickname)
+            self.sounds.play_gather_fuel()
+        pygame.key.stop_text_input()
+        self.input.reset()
+        if not self.nickname:
+            self.running = False
+            return
+        if self.initial_setup:
+            self._open_maps()
+            return
+        self.state = MENU
+        self.state_time = 0.0
 
     def trigger_game_over(self, reason):
         if self.state != PLAYING:
             return
         self.state_time = 0.0
         self.game_over_reason = reason
+        self.entry_audio.stop()
         self.background_music.stop()
         self.sounds.play_game_over()
 
-        self._pending_values = self._run_values()
-        self._pending_highscores = self.highscore.evaluate(self._pending_values)
-        self._just_broken = list(self._pending_highscores)
-        if self._pending_highscores:
-            # Record broken: require name entry before saving.
-            self.virtual_keyboard.reset()
-            self.state = NAME_ENTRY
-        else:
-            self.state = GAME_OVER
+        values = self._run_values()
+        new_records = self.highscore.evaluate(values)
+        if new_records:
+            self.highscore.save(self.nickname, values, new_records)
+        self.state = GAME_OVER
 
     # ------------------------------------------------------------------ #
     # Input handling
     # ------------------------------------------------------------------ #
+    def _menu_click(self, pos):
+        if self.renderer.profile_button.collidepoint(pos):
+            self._open_name_entry()
+        elif self.renderer.car_button.collidepoint(pos):
+            self._open_garage()
+        elif self.renderer.start_hit(pos):
+            self._start_entry()
+        elif self.renderer.records_button.collidepoint(pos):
+            self._show_records()
+        elif self.renderer.music_button.collidepoint(pos):
+            self._toggle_music()
+        elif self.renderer.map_button.collidepoint(pos):
+            self._open_maps()
+
+    def _open_maps(self):
+        self.map_selector = MapSelect(self.map_index, self.player.normal_image)
+        self.state = MAP_SELECT
+        self.state_time = 0.0
+
+    def _close_maps(self, confirm):
+        if confirm and self.map_selector.index != self.map_index:
+            self.map_index = self.map_selector.index
+            self.reset_world()
+        self.map_selector = None
+        if self.initial_setup:
+            if confirm:
+                self._open_garage()
+            else:
+                # The saved name stays highlighted until the player confirms it again.
+                self.nickname = ""
+                self._open_name_entry()
+            return
+        self.state = MENU
+        self.state_time = 0.0
+
+    def _open_garage(self):
+        self.garage = Garage(self.model_index, self.paint_index)
+        self.state = CAR_SELECT
+        self.state_time = 0.0
+
+    def _close_garage(self, confirm):
+        garage = self.garage
+        self.garage = None
+        if confirm:
+            self.model_index = garage.model
+            self.paint_index = garage.paint
+            self.player = self._new_player()
+            self.initial_setup = False
+        elif self.initial_setup:
+            self._open_maps()
+            return
+        self.state = MENU
+        self.state_time = 0.0
+
+    def _show_records(self):
+        self._highscores_return_state = MENU
+        self.state = HIGHSCORES
+        self.state_time = 0.0
+
+    def _toggle_music(self):
+        self.muted = not self.muted
+        self.background_music.set_muted(self.muted)
+
     def handle_event(self, event):
         if event.type == pygame.QUIT:
             self.running = False
+            return
+
+        if self.state == SPLASH:
+            if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.JOYBUTTONDOWN):
+                self._open_name_entry()
+            return  # The first press only dismisses the cover.
+
+        if event.type == pygame.WINDOWFOCUSLOST:
+            self.input.reset()
+            self._boost_tap_left = 0.0
+            return
+
+        # In the garage the up arrow still selects a paint color.
+        if (self.state in (COUNTDOWN, PLAYING, PAUSED)
+                and event.type in (pygame.KEYDOWN, pygame.KEYUP)
+                and (event.key == BOOST_KEY
+                     or getattr(event, "scancode", None) == pygame.KSCAN_UP)):
+            # A quick tap can deliver both events before the next physics step.
+            down = event.type == pygame.KEYDOWN
+            if (down and self.state == PLAYING and self.power_bar.amount > 0
+                    and not self.input.is_pressed(BOOST_KEY)):
+                self._boost_tap_left = BOOST_TAP_SECONDS
+            self.input.set_key_state(BOOST_KEY, down)
             return
 
         if event.type == pygame.KEYUP:
             self.input.key_up(event.key)
             return
 
+        if self.state == NAME_ENTRY:
+            self._handle_name_entry(event)
+            return
+
         if event.type == pygame.MOUSEBUTTONDOWN:
-            if (event.button == 1 and self.state == NAME_ENTRY
-                    and self.virtual_keyboard.click(
-                        event.pos, self._vk_origin())):
-                self.sounds.play_gather_fuel()
-                self._confirm_highscores(self.virtual_keyboard.name)
+            if event.button == 1 and self.state == MENU:
+                self._menu_click(event.pos)
+            elif event.button == 1 and self.state == PAUSED:
+                if self.renderer.resume_button.collidepoint(event.pos):
+                    self._resume()
+                elif self.renderer.pause_menu_button.collidepoint(event.pos):
+                    self.to_menu()
+            elif event.button == 1 and self.state == GAME_OVER:
+                if self.renderer.retry_button.collidepoint(event.pos):
+                    self.start_countdown()
+                elif self.renderer.menu_button.collidepoint(event.pos):
+                    self.to_menu()
+            elif event.button == 1 and self.state in (CAR_SELECT, MAP_SELECT):
+                panel = self.garage if self.state == CAR_SELECT else self.map_selector
+                close = self._close_garage if self.state == CAR_SELECT else self._close_maps
+                if panel.CONFIRM.collidepoint(event.pos):
+                    close(confirm=True)
+                elif panel.BACK.collidepoint(event.pos):
+                    close(confirm=False)
+                else:
+                    panel.pick(event.pos)
             return
 
         if event.type != pygame.KEYDOWN:
@@ -293,18 +461,37 @@ class Game:
 
         self.input.key_down(event.key)
 
-        if event.key == pygame.K_3:
-            self.muted = not self.muted
-            self.background_music.set_muted(self.muted)
+        if event.key in (pygame.K_2, pygame.K_KP2):
+            self._toggle_music()
             return
 
         if self.state == MENU:
+            if event.key == pygame.K_TAB:
+                self._open_name_entry()
+            elif event.key in (pygame.K_3, pygame.K_KP3):
+                self._open_garage()
+            elif event.key in (pygame.K_4, pygame.K_KP4):
+                self._open_maps()
+            elif event.key in START_KEYS:
+                self._start_entry()
+            elif event.key in (pygame.K_1, pygame.K_KP1):
+                self._show_records()
+
+        elif self.state == ENTRY:
             if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
                 self.start_countdown()
-            elif event.key == pygame.K_1:
-                self._highscores_return_state = MENU
-                self.state = HIGHSCORES
-                self.state_time = 0.0
+            elif event.key == pygame.K_ESCAPE:
+                self.to_menu()
+
+        elif self.state in (CAR_SELECT, MAP_SELECT):
+            panel = self.garage if self.state == CAR_SELECT else self.map_selector
+            close = self._close_garage if self.state == CAR_SELECT else self._close_maps
+            if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+                close(confirm=True)
+            elif event.key in (pygame.K_ESCAPE, pygame.K_q):
+                close(confirm=False)
+            else:
+                panel.move(event.key)
 
         elif self.state == PLAYING:
             if event.key == pygame.K_RIGHT:
@@ -324,38 +511,17 @@ class Game:
                         )):
                     self.score.apply_jump_penalty()
                     self.sounds.play_jump()
-            elif event.key in (pygame.K_2, pygame.K_ESCAPE):
+            elif event.key == pygame.K_ESCAPE:
+                self.entry_audio.stop()
+                self._boost_tap_left = 0.0
                 self.state = PAUSED
                 self.state_time = 0.0
 
         elif self.state == PAUSED:
-            if event.key in (pygame.K_2, pygame.K_ESCAPE, pygame.K_RETURN):
-                self.state = PLAYING
-                self.state_time = 0.0
+            if event.key == pygame.K_ESCAPE:
+                self._resume()
             elif event.key == pygame.K_q:
                 self.to_menu()
-
-        elif self.state == NAME_ENTRY:
-            vk = self.virtual_keyboard
-            if event.key == pygame.K_LEFT:
-                vk.move(-1, 0)
-            elif event.key == pygame.K_RIGHT:
-                vk.move(1, 0)
-            elif event.key == pygame.K_UP:
-                vk.move(0, -1)
-            elif event.key == pygame.K_DOWN:
-                vk.move(0, 1)
-            elif event.key == pygame.K_BACKSPACE:
-                vk.backspace()
-            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
-                if vk.select():
-                    self.sounds.play_gather_fuel()
-                    self._confirm_highscores(vk.name)
-                else:
-                    self.sounds.play_passing()
-            elif event.key == pygame.K_ESCAPE:
-                # Skip name entry: record saved with default name.
-                self._confirm_highscores(DEFAULT_NAME)
 
         elif self.state == HIGHSCORES:
             if event.key in (pygame.K_ESCAPE, pygame.K_q):
@@ -372,28 +538,44 @@ class Game:
     # Update
     # ------------------------------------------------------------------ #
     def _world_speed(self, dt=1/60):
-        """Pixels per frame based on difficulty and held keys, with smooth acceleration."""
-        if self.play_time < 120:
-            difficulty = min(4, int(self.play_time // 30))
-        else:
-            difficulty = min(11, 4 + int((self.play_time - 120) // 45))
-        target_speed = 9 + difficulty  # base speed 9..20
-        if self.input.is_pressed(pygame.K_UP):
-            target_speed += 8
-        target_speed = min(20, target_speed)  # cap at 20
-        
-        # Smooth acceleration/deceleration
-        speed_diff = target_speed - self._current_speed
-        self._current_speed += speed_diff * self.SPEED_ACCEL * dt
-        return min(20, max(0, self._current_speed))
+        """Advance power and speed only during active play."""
+        if dt <= 0:
+            return self._current_speed
+        elapsed = max(0.0, self.play_time - START_PROTECTION_DURATION)
+        passed_signs = self.score.distance_m // SIGN_INTERVAL_M
+        cruise = min(
+            MAX_CRUISE_SPEED,
+            START_SPEED + elapsed * CRUISE_ACCELERATION + passed_signs * SPEED_PER_SIGN,
+        )
+        # Also sample the up arrow if it was held before the race.
+        held = self.input.is_pressed(BOOST_KEY) or (
+            pygame.key.get_focused() and pygame.key.get_pressed()[BOOST_KEY]
+        )
+        boost = self.power_bar.update(dt, held or self._boost_tap_left > 1e-9)
+        self._boost_fraction = boost
+        self._boost_tap_left = max(0.0, self._boost_tap_left - dt) if self.power_bar.amount else 0.0
+        # Only cruising is capped. POWER still adds speed in long races.
+        target_speed = cruise + POWER_SPEED_BONUS * boost
+        accel = SPEED_ACCEL * (2 if boost else 1)
+        self._current_speed += (target_speed - self._current_speed) * min(1.0, accel * dt)
+        return self._current_speed
+
+    def _update_bolts(self, dist_px, world_speed):
+        self.power_pickups.update(dist_px)
+        self._next_bolt_px -= dist_px
+        if self._next_bolt_px <= 0:
+            bolt = PowerPickup.spawn(self.player, self.rivals, self.fuels,
+                                     self.shields, world_speed)
+            if bolt is None:
+                # All lanes are blocked. Wait for a gap rather than hiding a bolt.
+                self._next_bolt_px = 90
+            else:
+                self.power_pickups.add(bolt)
+                self._next_bolt_px = random.randint(*POWER_SPACING)
 
     def _rival_closing_speed_px_per_sec(self):
-        """Rival approach speed towards player (px/s, sprite speed).
-
-        Uses dt=0 so the smoothed speed is read without advancing it
-        (the main update() call is responsible for advancing).
-        """
-        effective_speed = self._world_speed(0) * ROAD_SCROLL_FACTOR
+        """Read the current closing speed without spending any power."""
+        effective_speed = self._current_speed * ROAD_SCROLL_FACTOR
         return max(1.0, effective_speed - 2.0) * 60.0
 
     def _jump_duration_for_player(self):
@@ -417,44 +599,70 @@ class Game:
             if target is None or rival.rect.bottom > target.rect.bottom:
                 target = rival
 
+        self._jump_target = target
         if target is None:
             return PlayerCar.JUMP_DURATION
 
-        closing_speed = self._rival_closing_speed_px_per_sec()
-        if closing_speed <= 0:
-            return PlayerCar.JUMP_DURATION
-        needed_px = (
-            player.rect.bottom - target.rect.top + JUMP_CLEAR_MARGIN_PX
-        )
-        duration = needed_px / closing_speed
-        return max(
-            PlayerCar.JUMP_DURATION,
-            min(PlayerCar.MAX_JUMP_DURATION, duration),
-        )
+        return max(PlayerCar.JUMP_DURATION,
+                   min(PlayerCar.MAX_JUMP_DURATION, self._time_to_clear(target)))
+
+    def _time_to_clear(self, rival):
+        needed_px = self.player.rect.bottom - rival.rect.top + JUMP_CLEAR_MARGIN_PX
+        return needed_px / self._rival_closing_speed_px_per_sec()
 
     def update(self, dt):
         self.state_time += dt
 
+        if self.state == ENTRY:
+            while self._entry_cue < len(CUES):
+                at, sound = CUES[self._entry_cue]
+                if self.state_time + 1e-9 < at:
+                    break
+                self.entry_audio.play(sound)
+                self._entry_cue += 1
+            if self.state_time + 1e-9 < ENTRY_DURATION:
+                return
+            extra = max(0., self.state_time - ENTRY_DURATION)
+            self.start_countdown()
+            self.state_time = extra
+
         if self.state == COUNTDOWN:
-            if self.state_time >= COUNTDOWN_DURATION:
-                self.state = PLAYING
-                self.state_time = 0.0
-                self.play_time = 0.0
-            return
+            step = min(COUNTDOWN_DURATION, int(self.state_time + 1e-9))
+            if step != self._countdown_step:
+                self._countdown_step = step
+                self.sounds.play_countdown(step)
+            if step < COUNTDOWN_DURATION:
+                return
+            # Start driving on the GO beat, keeping any fraction of the frame left.
+            self.state = PLAYING
+            self.entry_audio.play("rev")
+            dt = max(0.0, self.state_time - COUNTDOWN_DURATION)
+            self.state_time = dt
+            if dt < 1e-9:
+                return
 
         if self.state != PLAYING:
             return
 
         self.play_time += dt
         # Road scroll factor applied so ground scrolls slower than logical speed.
+        previous_speed = self._current_speed
         world_speed = self._world_speed(dt) * ROAD_SCROLL_FACTOR
         dist_px = world_speed * dt * 60  # pixels travelled this frame
+        # Show the jets below the bumper without moving any collision rectangles.
+        camera_target = 38 if self.power_bar.boosting else 0
+        self.camera_y += (camera_target - self.camera_y) * min(1.0, dt * 9)
+
+        # If boost ends in midair, finish clearing the original jump target.
+        if (self._current_speed < previous_speed and self.player.is_airborne
+                and self._jump_target is not None and self._jump_target in self.rivals):
+            self.player.ensure_airtime(self._time_to_clear(self._jump_target))
 
         self.all_lines.update(speed=dist_px)
         self.decor.update(speed=dist_px, group=self.decor)
         self.signs.update(speed=dist_px)
         for sign in list(self.signs):
-            if sign.rect.top > SCREEN_HEIGHT + 20:
+            if sign.rect.bottom >= self.power_bar.rect.top - 36:
                 self.signs.remove(sign)
         # Rivals flow a bit slower than the road (they approach the player).
         self.rivals.update(speed=max(1.0, dist_px - 2 * dt * 60))
@@ -464,8 +672,9 @@ class Game:
         self._ensure_rival_rows()
         self.fuels.update(speed=dist_px)
         self.shields.update(speed=dist_px)
+        self._update_bolts(dist_px, world_speed)
         self.player.update(dt=dt)
-        self.fuel_bar.update(dt=dt, world_speed=world_speed)
+        self.fuel_bar.update(dt, world_speed, self._boost_fraction)
         self.score.update(dist_px)
 
         # Shield timer countdown; capture jump-ready transition.
@@ -499,18 +708,28 @@ class Game:
             hits = pygame.sprite.spritecollide(
                 self.player, self.rivals, False, _hitbox_collide
             )
-            if hits:
+            if hits and self.start_protected:
+                # Clear every contact without using up the collectible shield.
+                self.rivals.remove(*hits)
+            elif hits:
                 self.sounds.play_hit()
                 if self.shield_time_left > 0:
                     self.shield_time_left = 0.0
                     for rival in hits:
                         self.rivals.remove(rival)
                 else:
-                    self.trigger_game_over("Hit a rival!")
+                    self.trigger_game_over("You crashed!")
                     return
 
-        # Fuel and shield pickup (not collected while airborne)
+        # Pickups are collected only on the ground.
         if not self.player.is_airborne:
+            bolts = pygame.sprite.spritecollide(
+                self.player, self.power_pickups, True, pygame.sprite.collide_mask
+            )
+            for _ in bolts:
+                self.power_bar.collect()
+                self.sounds.play_gather_fuel()
+
             hits = pygame.sprite.spritecollide(self.player, self.fuels, False)
             if hits:
                 for fuel in hits:
@@ -531,14 +750,9 @@ class Game:
             self.trigger_game_over("Fuel empty!")
 
     def _countdown_text(self):
-        remaining = COUNTDOWN_DURATION - self.state_time
-        if remaining > 2.4:
-            return "3"
-        if remaining > 1.6:
-            return "2"
-        if remaining > 0.8:
-            return "1"
-        if remaining > 0:
+        if self.state == COUNTDOWN:
+            return str(COUNTDOWN_DURATION - self._countdown_step)
+        if self.state == PLAYING and self.play_time < GO_DURATION:
             return "GO!"
         return ""
 
@@ -546,26 +760,35 @@ class Game:
     # Draw
     # ------------------------------------------------------------------ #
     def draw(self):
-        self.renderer.draw_world()
+        if self.state == SPLASH:
+            self.renderer.draw_splash()
+            pygame.display.flip()
+            return
+        self.renderer.draw_world(
+            track_only=self.state in (CAR_SELECT, MAP_SELECT, NAME_ENTRY, ENTRY),
+            show_boost=self.state in (PLAYING, PAUSED) and self.power_bar.boosting,
+        )
 
-        if self.state == PLAYING:
-            self.renderer.draw_hud()
-        elif self.state == COUNTDOWN:
+        if self.state == MENU:
+            self.renderer.draw_menu()
+        elif self.state == CAR_SELECT:
+            self.garage.draw(self.renderer)
+        elif self.state == MAP_SELECT:
+            self.map_selector.draw(self.renderer)
+        elif self.state == ENTRY:
+            self.renderer.draw_player_shadow(self.player.rect)
+            self.entry.draw(self.screen, self.player, self.state_time)
+        elif self.state in (COUNTDOWN, PLAYING):
             self.renderer.draw_hud()
             text = self._countdown_text()
             if text:
                 self.renderer.draw_countdown(text)
-        elif self.state == MENU:
-            self.renderer.draw_menu()
         elif self.state == PAUSED:
             self.screen.blit(self.overlay, (0, 0))
-            self.renderer.draw_text("PAUSED", self.renderer.font_title, WHITE,
-                                    (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 - 40))
-            self.renderer.draw_text("Resume: 2 / ESC  or  Menu: Q",
-                                    self.renderer.font_medium, WHITE,
-                                    (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 20))
+            self.renderer.draw_pause()
         elif self.state == GAME_OVER:
             self.screen.blit(self.overlay, (0, 0))
+            self.renderer.draw_race_stats()
             self.renderer.draw_text("GAME OVER", self.renderer.font_title, RED,
                                     (SCREEN_WIDTH // 2, 200))
             self.renderer.draw_text(self.game_over_reason, self.renderer.font_large, WHITE,
@@ -575,28 +798,17 @@ class Game:
             self.renderer.draw_text(f"Best: {self._best_score()}",
                                     self.renderer.font_medium, GOLD,
                                     (SCREEN_WIDTH // 2, 380))
-            minutes = int(self.play_time // 60)
-            seconds = int(self.play_time % 60)
-            distance_m = self.score.distance_m
-            self.renderer.draw_text(
-                f"Distance: {distance_m} m    Time: {minutes:02d}:{seconds:02d}",
-                self.renderer.font_medium, WHITE, (SCREEN_WIDTH // 2, 422))
-            self.renderer.draw_text(
-                f"Opponents Passed: {self.score.rivals_passed}    Jumps: {self.score.jump_count}",
-                self.renderer.font_medium, WHITE, (SCREEN_WIDTH // 2, 458))
-            if self._just_broken:
-                labels = ", ".join(HIGHSCORE_LABELS[c] for c in self._just_broken)
-                self.renderer.draw_text(f"NEW RECORDS: {labels}!",
-                                        self.renderer.font_medium, GOLD,
-                                        (SCREEN_WIDTH // 2, 495))
-            self.renderer.draw_text("Retry: ENTER   Menu: ESC",
-                                    self.renderer.font_medium, WHITE,
-                                    (SCREEN_WIDTH // 2, 535))
+            if not self.highscore.last_save_ok:
+                self.renderer.draw_text("Could not save records to disk", self.renderer.font_small,
+                                        GOLD, (SCREEN_WIDTH // 2, 583))
+            self.renderer.draw_game_over_buttons()
         elif self.state == NAME_ENTRY:
             self.renderer.draw_name_entry()
         elif self.state == HIGHSCORES:
             self.renderer.draw_highscores()
 
+        if self.muted:
+            self.renderer.draw_mute()
         pygame.display.flip()
 
 

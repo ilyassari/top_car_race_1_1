@@ -4,12 +4,11 @@ import random
 
 import pygame
 
-from settings import LANES
+from settings import BASE_DRAIN_PER_SEC, BOOST_FUEL_EXTRA, LANES
 from game.assets import load_image
 
 MAX_FUEL = 500.0
 FUEL_BAR_HEIGHT = 280
-BASE_DRAIN_PER_SEC = 6.0  # world_speed=5 iken saniyede 6 birim yakıt
 
 _label_image = None
 
@@ -99,10 +98,10 @@ class FuelBar(pygame.sprite.Sprite):
             (0, 0, self.WIDTH, FUEL_BAR_HEIGHT), 1,
         )
 
-    def update(self, dt=1 / 60, world_speed=5, *args, **kwargs):
+    def update(self, dt=1 / 60, world_speed=5, boost_fraction=0.0):
         # Hız arttıkça yakıt tüketimi de artar.
         drain = BASE_DRAIN_PER_SEC * (world_speed / 5.0) * dt
-        self.amount -= drain
+        self.amount -= drain * (1.0 + BOOST_FUEL_EXTRA * boost_fraction)
         self._draw()
 
 

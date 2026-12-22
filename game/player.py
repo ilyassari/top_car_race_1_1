@@ -1,11 +1,14 @@
 """Oyuncu ve rakip araba sınıfları."""
 
 import random
+from functools import cache
 
 import pygame
 
-from settings import LANES, BODY_X_NORMAL, BODY_X_JUMP
+import settings
+from settings import LANES
 from game.assets import load_image
+from game.paint import player_image
 
 
 def _clip_body_x(image, left, right):
@@ -25,7 +28,7 @@ def _clip_body_x(image, left, right):
 
 
 class PlayerCar(pygame.sprite.Sprite):
-    """Kırmızı oyuncu arabası. Şeritler arasında yumuşakça geçiş yapar."""
+    """Seçilen renkteki oyuncu arabası."""
 
     JUMP_DURATION = 0.9       # saniye (rakipsiz/minimum havada kalma)
     MAX_JUMP_DURATION = 6.0   # saniye (tam araç geçişinde üst sınır)
@@ -35,13 +38,17 @@ class PlayerCar(pygame.sprite.Sprite):
     MOVE_SPEED = 14        # şerit merkezine yaklaşma hızı (px/kare)
     MAX_TILT = 12          # şerit değiştirirken azami yatma açısı (derece)
     # Çarpışma gövdesi x sınırları (aynalar/yan boşluklar hariç, uçlar dâhil)
-    BODY_X_NORMAL = (7, 72)  # red_car.png, 80 px genişlik
-    BODY_X_JUMP = (9, 91)    # red_car_jump.png, 100 px genişlik
+    # Her model için normal ve zıplama görsellerinin sınırları.
+    BODY_BOUNDS = (
+        (settings.BODY_X_NORMAL, settings.BODY_X_JUMP),
+        ((5, 74), (6, 93)),
+    )
 
-    def __init__(self, x, y):
+    def __init__(self, x, y, paint_index=0, model_index=0):
         super().__init__()
-        self.normal_image = load_image("images/red_car.png")
-        self.jump_image = load_image("images/red_car_jump.png")
+        self.model_index = model_index
+        self.normal_image = player_image(paint_index, False, model_index)
+        self.jump_image = player_image(paint_index, True, model_index)
         self.image = self.normal_image
         self.rect = self.image.get_rect()
         self.rect.centerx = x
@@ -57,8 +64,7 @@ class PlayerCar(pygame.sprite.Sprite):
         # (Test edilebilirlik için time.time() yerine dt tabanlı.)
         self._time = 0.0
         self._jump_start = -1000.0
-        # O anki zıplama için bir kez hesaplanan süreler. Her karede
-        # yeniden hesaplanmaz; böylece dolum göstergesi kararlı ilerler.
+        # Hız düşerse rakibi geçebilmek için havada kalma süresi uzayabilir.
         self._jump_duration = self.JUMP_DURATION
         self._cooldown_duration = self.JUMP_COOLDOWN
         self._base_cooldown = self.JUMP_COOLDOWN
@@ -164,6 +170,12 @@ class PlayerCar(pygame.sprite.Sprite):
         self._refresh_image()
         return True
 
+    def ensure_airtime(self, remaining):
+        """Hızlanma biterse havada kalma süresini gerekirse uzat."""
+        elapsed = self._time - self._jump_start
+        self._jump_duration = min(self.MAX_JUMP_DURATION,
+                                  max(self._jump_duration, elapsed + remaining))
+
     def _tilted_image(self, base_image):
         """Açıya göre döndürülmüş görseli döndürür (cache'li)."""
         angle = int(round(self.tilt))
@@ -183,8 +195,8 @@ class PlayerCar(pygame.sprite.Sprite):
         """Aynaları/yan boşlukları atılmış çarpışma kopyası (cache'li)."""
         is_jump = base is self.jump_image
         if is_jump not in self._clip_cache:
-            left, right = self.BODY_X_JUMP if is_jump else self.BODY_X_NORMAL
-            self._clip_cache[is_jump] = _clip_body_x(base, left, right)
+            normal, jump = self.BODY_BOUNDS[self.model_index]
+            self._clip_cache[is_jump] = _clip_body_x(base, *(jump if is_jump else normal))
         return self._clip_cache[is_jump]
 
     def _collision_image(self, base):
@@ -252,21 +264,31 @@ class PlayerCar(pygame.sprite.Sprite):
 
 
 class RivalCar(pygame.sprite.Sprite):
-    """Beyaz rakip araba. Satır hâlinde doğar (bkz. spawn_row).
+    """Farklı şeritlerde aynı hizada doğan rakip araçlar."""
 
-    Her satırda ağırlıklı rastgele 1-5 araba aynı hizada, farklı
-    şeritlerde çıkar. Satırlar arası aralık araba boyundan (163 px)
-    büyük tutulduğu için hiçbir araba diğerinin üzerine binemez.
-    Bütün rakipler aynı hızla hareket ettiği için satır düzeni ekranı
-    kat ederken korunur.
-    """
+    ROW_SIZE_WEIGHTS = settings.ROW_SIZE_WEIGHTS
+    ROW_GAP_MIN = settings.ROW_GAP_MIN
+    ROW_GAP_MAX = settings.ROW_GAP_MAX
 
-    # Satırdaki araba sayısı dağılımı: (araç sayısı, ağırlık)
-    ROW_SIZE_WEIGHTS = ((1, 70), (2, 20), (3, 5), (4, 4), (5, 1))
-    ROW_GAP_MIN = 360  # ardışık satırlar arası en küçük düşey aralık (px)
-    ROW_GAP_MAX = 460  # ardışık satırlar arası en büyük düşey aralık (px)
-    # Çarpışma gövdesi x sınırları (aynalar/yan boşluklar hariç, uçlar dâhil)
-    BODY_X_WHITE = (6, 73)  # white_car.png, 80 px genişlik
+    # Görsel, seçilme ağırlığı, aynalar hariç gövdenin x sınırları.
+    VEHICLES = (
+        ("white_car", 15, settings.BODY_X_WHITE),
+        ("white_car_suv", 15, (7, 72)),
+        ("red_car_sport", 15, (5, 74)),
+        ("blue_car_gt", 15, (8, 71)),
+        ("yellow_taxi", 15, (6, 73)),
+        ("orange_truck", 10, (7, 72)),
+        ("green_motorbike", 7.5, (2, 43)),
+        ("blue_motorbike", 7.5, (2, 43)),
+    )
+    VEHICLE_WEIGHTS = tuple(weight for _, weight, _ in VEHICLES)
+
+    @staticmethod
+    @cache
+    def _collision_data(image, body_x):
+        """Aynı görseli kullanan araçlar maskeyi paylaşır."""
+        clipped = _clip_body_x(image, *body_x)
+        return pygame.mask.from_surface(clipped), clipped.get_bounding_rect(128)
 
     @classmethod
     def spawn_row(cls, y, group):
@@ -274,30 +296,37 @@ class RivalCar(pygame.sprite.Sprite):
         sizes = [size for size, _ in cls.ROW_SIZE_WEIGHTS]
         weights = [weight for _, weight in cls.ROW_SIZE_WEIGHTS]
         count = random.choices(sizes, weights=weights)[0]
-        for lane_x in random.sample(LANES, count):
-            group.add(cls(lane_x, y))
+        row = [cls(x, y) for x in random.sample(LANES, count)]
+        if group:
+            # Keep the original minimum bumper-to-bumper landing space even
+            # when a longer truck is in this row or the preceding one.
+            clearance = cls.ROW_GAP_MIN - load_image("images/white_car.png").get_height()
+            limit = min(r.rect.top for r in group) - clearance
+            shift = limit - max(r.rect.bottom for r in row)
+            if shift < 0:
+                for rival in row:
+                    rival.update(speed=shift)
+        group.add(*row)
         return count
 
     def __init__(self, x, y):
         super().__init__()
-        self.image = load_image("images/white_car.png")
-        self.rect = self.image.get_rect()
-        self.rect.centerx = x
-        self.rect.centery = y
+        self.model, _, body_x = random.choices(self.VEHICLES, self.VEHICLE_WEIGHTS)[0]
+        self.image = load_image(f"images/{self.model}.png")
+        self.rect = self.image.get_rect(center=(x, y))
         # Kesirli hızlarda konum birikimini tut (LaneLine ile aynı neden).
         self._y = float(y)
         self.passed = False  # oyuncuyu geçti mi? (puan için)
 
-        # Çarpışma: aynaları/yan boşlukları atılmış gövde maskesi + hitbox.
-        clipped = _clip_body_x(self.image, *self.BODY_X_WHITE)
-        self.mask = pygame.mask.from_surface(clipped)
-        self.hit_rect = clipped.get_bounding_rect().move(self.rect.topleft)
+        self.mask, self._hit_bbox = self._collision_data(self.image, body_x)
+        self.hit_rect = self._hit_bbox.move(self.rect.topleft)
 
     def update(self, speed=5, *args, **kwargs):
         if abs(self._y - self.rect.centery) > 1:
             self._y = float(self.rect.centery)
         self._y += speed
         self.rect.centery = int(round(self._y))
-        self.hit_rect.center = self.rect.center
+        self.hit_rect.topleft = (self.rect.x + self._hit_bbox.x,
+                                 self.rect.y + self._hit_bbox.y)
         # Ekrandan çıkarma Game tarafında yapılır (bkz. Game.update);
         # yeni satırları da Game (_ensure_rival_rows) üretir.

@@ -1,67 +1,93 @@
-# Top Car Race 1.1
+# Top Car Race 1.2
 
-![Top Car Race 1.1](assets/images/cover.png)
+![Top Car Race cover with a red sports car on the starting straight](assets/images/cover.png)
 
-A lane-based 2D arcade car racing game built with Pygame: dodge rival cars, jump over traffic, collect fuel and shields, and drive as far as you can before your fuel runs out!
+Dodge trucks, taxis and motorcycles across five lanes in this top-down arcade racer built with Pygame Community Edition. Every overtake earns points. A jump can save your run, but each jump costs more than the last. Keep an eye on the fuel gauge and see how far you can go.
 
-## Installation
+## What's new in 1.2
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+- Pick a **Classic** or **Sport** car in one of eight colors. Race on the original **Classic** track or try **Desert Run**, **Snow Pass** and **Night City**.
+- Watch the driver walk to your car, open the door, buckle up and start the engine. The game generates the footsteps, door sounds and engine revs locally.
+- Collect yellow lightning bolts to charge **POWER**, then press `↑` to boost through a gap.
+- Save several players on one computer and compare their best runs on a shared leaderboard.
+
+| Driver entry | Boosting through Night City |
+|:---:|:---:|
+| ![A helmeted driver opening the red Classic car's door](docs/screenshots/driver-entry.png) | ![A blue Sport car boosting past a motorcycle in Night City](docs/screenshots/night-city.png) |
+
+## Run from source
+
+Open a terminal in the folder containing [main.py](main.py) and [requirements.txt](requirements.txt). The game was tested on Windows with Python 3.13 and `pygame-ce==2.5.8`. These commands run Python directly from the virtual environment, so you can skip activation.
+
+### Windows · PowerShell or Git Bash
+
+```powershell
+python -m venv .venv
+./.venv/Scripts/python.exe -m pip install -r requirements.txt
+./.venv/Scripts/python.exe main.py
 ```
 
-## Running the Game
+### macOS or Linux
 
 ```bash
-python3 main.py
+python3 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python main.py
 ```
 
+After setup, use just the last command for your platform to play again.
+
+## Your first race
+
+1. Press any key or click the cover. Type a nickname of 1–6 characters, or use `←` and `→` to browse saved players. Press `Enter` to confirm.
+2. Choose a map with the arrow keys and press `Enter`.
+3. Use `←` and `→` to choose a car, then `↑` and `↓` to pick a color. Press `Enter` to reach the main menu. On either selection screen, `Esc` takes you back one step.
+4. Start from the main menu with `Enter`, `←`, `↑`, `→` or `Space`. You can also click one of the driving keys on screen. During the driver animation, `Enter` or `Space` skips to the countdown and `Esc` returns to the menu.
+5. Driving starts automatically at **GO!** Your car blinks for the first three seconds. During that time, you can steer and collect items, and collisions won't end the race or use up a shield. After that, your car gradually accelerates. Each 1,000 m sign adds a little extra speed until you reach the cruising speed limit. You can still boost with POWER.
+
+The game asks for all three choices once per launch. From the main menu, you can change the player with `Tab`, the car with `3` or the map with `4`. Retry keeps all three choices.
 
 ## Controls
 
-| Key | Action |
+| Where | Key | Action |
+|---|---|---|
+| Main menu | `1` | View records |
+| Main menu and races | `2` | Toggle music. Sound effects stay on. |
+| Main menu | `3` / `4` | Select car / select map |
+| Main menu | `Tab` | Switch players |
+| Garage | `←` `→` / `↑` `↓` | Change model / change color |
+| Garage and maps | Arrow keys | Browse choices. You can also click a preview. |
+| Garage and maps | `Enter` / `Esc` | Confirm / cancel |
+| Race | `←` `→` | Switch lanes |
+| Race | `↑` | Tap for a short boost or hold while POWER lasts |
+| Race | `Space` | Jump when the wing above FUEL is ready |
+| Race | `Esc` | Pause or resume |
+| Pause and records | `Q` | Return to the main menu |
+| Game over | `Enter` / `Esc` | Retry from the countdown / return to the menu |
+
+## Scoring and pickups
+
+You earn **10 points every 100 m** and **25 points per overtake**. The first jump costs 10 points, the second costs 20, and each jump after that costs 10 more. Your score never drops below zero.
+
+- **Fuel cans** refill the left gauge. Running out of fuel ends the race.
+- **Lightning bolts** add 35 POWER, up to 100. POWER drains by 3.5 units per second while cruising and 20 while boosting. Boosting also uses 15% more fuel at the same speed.
+- **Shields** absorb one collision or expire after six seconds. You can't jump while a shield is active.
+
+**Time your jumps.** A jump costs no extra fuel and normally lasts 0.9 seconds. It can extend to six seconds to clear traffic, and the cooldown gets longer with use. While airborne, you miss fuel cans, bolts and shields.
+
+## Players and records
+
+The game highlights the last player each time it opens. Start typing to add a new name. To remove a saved player, click **Delete** or press `Delete`, then confirm. Removing a player keeps their records intact.
+
+The game stores names in `data/player.json` and saves the best score, distance, duration and overtake count in `data/highscore.json`. Both files stay local and are ignored by Git.
+
+## Code guide
+
+| Area | Files |
 |---|---|
-| `←` / `→` | Switch lanes |
-| `↑` (hold) | Accelerate (consumes fuel faster) |
-| `SPACE` | Jump over rival cars (costs no fuel; applies an increasing score penalty: -10, -20, -30..., score never drops below 0). Disabled while Shield is active |
-| `2` / `ESC` | Pause / Resume |
-| `3` | Toggle music mute |
-| `ENTER` | Start / Restart game |
-| `1` (on Main Menu) | View High Scores / Records (Score, Distance, Duration, Opponents Passed) |
-| Virtual Keyboard (on New Record) | 6-character name entry using uppercase letters (A-Z + Ç, Ğ, İ, Ö, Ş, Ü), digits (0-9), and basic symbols; navigate with arrow keys + `ENTER`/`SPACE` or mouse click; `ESC` skips with default name (`PLAYER`) |
-| `Q` | Return to Main Menu from Pause or Records screen |
-
-## Features
-
-- **Smooth Gameplay & Physics:** `dt`-based timing, smooth lane switching with car tilt animation, and dynamic jump shadow
-- **Smart Jump System:** Default 0.9s air time; extends dynamically (up to 6.0s) to safely clear a rival car directly ahead; progressive cooldown indicator via the wing icon above the fuel bar
-- **Shield Power-up:** Protects against one collision or lasts for 6 seconds (blinks during the final second)
-- **Procedural Road & Decor:** Scrolling asphalt texture, lane lines, roadside decorations (trees, pines, bushes, rocks), and distance signs every 1,000 meters
-- **Persistent Records:** Tracks Highest Score, Longest Distance, Longest Duration, and Most Opponents in `highscore.json`
-- **Audio Management:** Background music and non-overlapping sound effects with mute toggle
-
-## Project Structure
-
-```
-main.py              # Game loop, state machine (Menu / Countdown / Playing / Paused / Game Over / Name Entry / Records)
-renderer.py          # Rendering logic (world, HUD, menus, overlays)
-config.py            # Centralized constants and settings
-assets_manager.py    # Cached image, sound, and font loading
-input_manager.py     # Keyboard input state management
-car.py               # PlayerCar and RivalCar sprites with pixel-mask collision
-fuel.py              # FuelBar HUD and Fuel pickup sprites
-shield.py            # ShieldPickup power-up
-wing_indicator.py    # Jump readiness wing indicator
-lane.py              # Scrolling lane divider lines
-background.py        # Procedural grass & asphalt tile generator
-decor.py             # Roadside decorations and km distance signs
-check_point.py       # ScoreCounter (distance & rival pass points)
-highscore.py         # Persistent records manager (highscore.json)
-virtual_keyboard.py  # On-screen keyboard grid for record name entry
-sounds.py            # BackgroundMusic and SoundEffects
-utils.py             # Legacy helper wrappers
-images/              # Game cover art (16:9 PNG)
-assets/              # Sprites and audio files
-```
+| Game loop and tuning | [main.py](main.py), [settings.py](settings.py) |
+| Drawing and assets | [Renderer](game/renderer.py), [asset loader](game/assets.py), [images](assets/images), [sounds](assets/sounds) |
+| Cars and tracks | [Garage](game/garage.py), [paint](game/paint.py), [maps](game/maps.py), [traffic and collisions](game/player.py) |
+| Driver entry | [Animation](game/entry.py), [sound synthesis](game/entry_audio.py) |
+| Pickups | [Fuel](game/fuel.py), [power](game/power.py), [shields](game/shield.py) |
+| Players and scoring | [Player selection](game/nickname.py), [scoring](game/check_point.py), [records](game/highscore.py) |
