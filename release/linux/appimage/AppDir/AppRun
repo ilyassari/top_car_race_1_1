@@ -1,8 +1,0 @@
-#!/bin/bash
-# AppRun script for Top Car Race AppImage
-
-# Set APPDIR environment variable
-export APPDIR=$(dirname "$(readlink -f "$0")")
-
-# Run the Python entry point
-exec "$APPDIR/usr/bin/python3" "$APPDIR/usr/bin/app.py" "$@"
