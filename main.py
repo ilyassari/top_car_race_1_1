@@ -715,11 +715,18 @@ class Game:
                 self.rivals.remove(*hits)
             elif hits:
                 self.sounds.play_hit()
-                if self.shield_time_left > 0:
+                # Hasar değerlerini topla (motorsiklet 1, otomobil 2, tır 4)
+                total_damage = sum(getattr(r, "damage_value", 2) for r in hits)
+                shield_active = self.shield_time_left > 0
+                remaining = self.player.apply_damage(total_damage, shield_active=shield_active)
+                if shield_active:
                     self.shield_time_left = 0.0
                     for rival in hits:
                         self.rivals.remove(rival)
                 else:
+                    for rival in hits:
+                        self.rivals.remove(rival)
+                if remaining <= 0:
                     self.trigger_game_over("You crashed!")
                     return
 
@@ -782,6 +789,7 @@ class Game:
             self.entry.draw(self.screen, self.player, self.state_time)
         elif self.state in (COUNTDOWN, PLAYING):
             self.renderer.draw_hud()
+            self.renderer.draw_damage_hud(self.player.damage)
             text = self._countdown_text()
             if text:
                 self.renderer.draw_countdown(text)

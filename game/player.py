@@ -82,6 +82,10 @@ class PlayerCar(pygame.sprite.Sprite):
         self.mask = None
         self._sync_collision(self.normal_image)
 
+        # Hasar puanı (6 = sağlam, 0 = kaza)
+        self.max_damage = 6
+        self.damage = self.max_damage
+
     @property
     def is_airborne(self):
         """Araba şu anda zıplıyor mu?"""
@@ -236,6 +240,8 @@ class PlayerCar(pygame.sprite.Sprite):
         """Aktif görseli (normal/zıplama + eğim) konum koruyarak uygular."""
         base = self.jump_image if self.is_airborne else self.normal_image
         image = self._tilted_image(base)
+        if self.damage < self.max_damage:
+            image = self.damage_overlay(image)
         if image is not self.image:
             centerx, bottom = self.rect.centerx, self.rect.bottom
             self.image = image
@@ -245,6 +251,47 @@ class PlayerCar(pygame.sprite.Sprite):
             self._sync_collision(base)
         # Görsel değişmese de şerit hareketi hitbox'u kaydırır.
         self._place_hit_rect()
+
+    def apply_damage(self, amount: int, shield_active: bool = False) -> int:
+        """Hasar puanını alır ve kalkan aktifse 3 puan indirir (minimum 0).
+        
+        Returns the remaining damage level.
+        """
+        if shield_active:
+            amount = max(0, amount - 3)
+        self.damage = max(0, self.damage - amount)
+        return self.damage
+
+    def damage_overlay(self, image):
+        """Hasar seviyesine göre araba üzerine çizik ve koyulaşma overlay üretir.
+        
+        image: pygame.Surface (normal veya zıplama halindeki sprite)
+        Yönetim: bu overlay, main.py'de blit edilir.
+        """
+        if self.damage <= 0 or image is None:
+            return image
+        dmg = image.copy()
+        w, h = dmg.get_size()
+        cx, cy = w // 2, h // 2
+        if self.damage <= 4:
+            # Hafif çizikler (can 4-5)
+            pygame.draw.line(dmg, (180, 180, 180, 120), (cx - 20, cy - 20), (cx - 5, cy - 5), 2)
+            pygame.draw.line(dmg, (180, 180, 180, 120), (cx + 5, cy + 5), (cx + 15, cy + 15), 2)
+        elif self.damage <= 3:
+            # Orta çizikler ve hafif koyulaşma (can 2-3)
+            pygame.draw.line(dmg, (140, 140, 140), (cx - 30, cy - 10), (cx + 10, cy + 30), 3)
+            pygame.draw.rect(dmg, (110, 110, 110, 80), (cx - 15, cy - 15, 30, 30), border_radius=5)
+        elif self.damage <= 2:
+            # Orta çizikler (can 2-3)
+            pygame.draw.line(dmg, (130, 130, 130), (cx - 40, cy), (cx + 40, cy), 4)
+            pygame.draw.line(dmg, (100, 100, 100), (cx, cy - 40), (cx, cy + 40), 4)
+            pygame.draw.polygon(dmg, (90, 90, 90), [(cx - 20, cy - 10), (cx + 10, cy - 30), (cx + 20, cy - 10)])
+        else:
+            # Ağır çizikler ve çökmüş kaporta görünümü (can 1)
+            pygame.draw.line(dmg, (70, 70, 70), (cx - 50, cy), (cx + 50, cy), 6)
+            pygame.draw.line(dmg, (70, 70, 70), (cx, cy - 50), (cx, cy + 50), 6)
+            pygame.draw.polygon(dmg, (60, 60, 60), [(cx - 25, cy - 35), (cx + 25, cy - 35), (cx, cy - 55)])
+        return dmg
 
     def update(self, dt=1 / 60, *args, **kwargs):
         self._time += dt
@@ -314,6 +361,13 @@ class RivalCar(pygame.sprite.Sprite):
         self.model, _, body_x = random.choices(self.VEHICLES, self.VEHICLE_WEIGHTS)[0]
         self.image = load_image(f"images/{self.model}.png")
         self.rect = self.image.get_rect(center=(x, y))
+        # Hasar puanı: motorsiklet -1, otomobil -2, tır -4
+        if self.model in ("green_motorbike", "blue_motorbike"):
+            self.damage_value = 1
+        elif self.model == "orange_truck":
+            self.damage_value = 4
+        else:
+            self.damage_value = 2
         # Kesirli hızlarda konum birikimini tut (LaneLine ile aynı neden).
         self._y = float(y)
         self.passed = False  # oyuncuyu geçti mi? (puan için)

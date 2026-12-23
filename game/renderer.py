@@ -179,6 +179,37 @@ class Renderer:
             self.draw_text(label, self.font_tiny, (192, 204, 220), (51, y))
             self.draw_text(str(value), self.font_medium, color, (51, y + 21))
 
+    def draw_damage_hud(self, damage: int, max_damage: int = 6):
+        """6 can puanını 3 yıldız olarak gösterir (her yıldız 2 puan)."""
+        stars = 3
+        star_radius = 12
+        gap = 28
+        start_x = SCREEN_WIDTH - 40 - (stars - 1) * gap
+        y = 32
+        for i in range(stars):
+            pts = self._star_points((start_x + i * gap, y), star_radius)
+            if damage >= 2 * (i + 1):
+                pygame.draw.polygon(self.screen, GOLD, pts)
+            elif damage == 2 * i + 1:
+                # Yarım yıldız (sadece sol tarafı boyalı)
+                pts_left = [pts[0], pts[1], pts[2], pts[3], pts[9]]
+                pygame.draw.polygon(self.screen, GOLD, pts_left)
+                pygame.draw.polygon(self.screen, (120, 120, 120), pts, 1)
+            else:
+                pygame.draw.polygon(self.screen, (120, 120, 120), pts, 1)
+
+    @staticmethod
+    def _star_points(center, radius):
+        """5 noktalı yıldız köşe noktaları."""
+        import math
+        pts = []
+        for i in range(10):
+            angle = math.radians(90 + i * 36)
+            r = radius if i % 2 == 0 else radius / 2
+            pts.append((center[0] + r * math.cos(angle),
+                        center[1] - r * math.sin(angle)))
+        return pts
+
     # ------------------------------------------------------------------ #
     # Menu
     # ------------------------------------------------------------------ #
