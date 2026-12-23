@@ -182,8 +182,8 @@ class Renderer:
     def draw_damage_hud(self, damage: int, max_damage: int = 6):
         """6 can puanını 3 yıldız olarak gösterir (her yıldız 2 puan)."""
         stars = 3
-        star_radius = 12
-        gap = 28
+        star_radius = 8
+        gap = 24
         start_x = SCREEN_WIDTH - 40 - (stars - 1) * gap
         y = 32
         for i in range(stars):

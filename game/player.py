@@ -274,23 +274,23 @@ class PlayerCar(pygame.sprite.Sprite):
         w, h = dmg.get_size()
         cx, cy = w // 2, h // 2
         if self.damage <= 4:
-            # Hafif çizikler (can 4-5)
-            pygame.draw.line(dmg, (180, 180, 180, 120), (cx - 20, cy - 20), (cx - 5, cy - 5), 2)
-            pygame.draw.line(dmg, (180, 180, 180, 120), (cx + 5, cy + 5), (cx + 15, cy + 15), 2)
+            # Hafif çizikler (can 4-5) - daha açık renk, daha geniş
+            pygame.draw.line(dmg, (160, 160, 160), (cx - 20, cy - 20), (cx - 5, cy - 5), 2)
+            pygame.draw.line(dmg, (160, 160, 160), (cx + 5, cy + 5), (cx + 15, cy + 15), 2)
         elif self.damage <= 3:
             # Orta çizikler ve hafif koyulaşma (can 2-3)
             pygame.draw.line(dmg, (140, 140, 140), (cx - 30, cy - 10), (cx + 10, cy + 30), 3)
-            pygame.draw.rect(dmg, (110, 110, 110, 80), (cx - 15, cy - 15, 30, 30), border_radius=5)
+            pygame.draw.rect(dmg, (120, 120, 120), (cx - 15, cy - 15, 30, 30), border_radius=5)
         elif self.damage <= 2:
             # Orta çizikler (can 2-3)
-            pygame.draw.line(dmg, (130, 130, 130), (cx - 40, cy), (cx + 40, cy), 4)
+            pygame.draw.line(dmg, (120, 120, 120), (cx - 40, cy), (cx + 40, cy), 4)
             pygame.draw.line(dmg, (100, 100, 100), (cx, cy - 40), (cx, cy + 40), 4)
-            pygame.draw.polygon(dmg, (90, 90, 90), [(cx - 20, cy - 10), (cx + 10, cy - 30), (cx + 20, cy - 10)])
+            pygame.draw.polygon(dmg, (100, 100, 100), [(cx - 20, cy - 10), (cx + 10, cy - 30), (cx + 20, cy - 10)])
         else:
             # Ağır çizikler ve çökmüş kaporta görünümü (can 1)
-            pygame.draw.line(dmg, (70, 70, 70), (cx - 50, cy), (cx + 50, cy), 6)
-            pygame.draw.line(dmg, (70, 70, 70), (cx, cy - 50), (cx, cy + 50), 6)
-            pygame.draw.polygon(dmg, (60, 60, 60), [(cx - 25, cy - 35), (cx + 25, cy - 35), (cx, cy - 55)])
+            pygame.draw.line(dmg, (80, 80, 80), (cx - 50, cy), (cx + 50, cy), 6)
+            pygame.draw.line(dmg, (80, 80, 80), (cx, cy - 50), (cx, cy + 50), 6)
+            pygame.draw.polygon(dmg, (70, 70, 70), [(cx - 25, cy - 35), (cx + 25, cy - 35), (cx, cy - 55)])
         return dmg
 
     def update(self, dt=1 / 60, *args, **kwargs):
