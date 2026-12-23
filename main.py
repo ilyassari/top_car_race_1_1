@@ -1,4 +1,4 @@
-"""Top Car Race — Lane-based car game with Pygame.
+"""TOP CAR RACE 2 — Lane-based car game with Pygame.
 
 Features:
 - Driver entry and non-blocking 3-2-1 countdown

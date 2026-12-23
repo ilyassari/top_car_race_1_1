@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Windows .exe build script for Top Car Race 1.1 using PyInstaller.
+Windows .exe build script for TOP CAR RACE 2 using PyInstaller.
 Run this on Windows (or in a Windows VM/CI) to build the executable.
 """
 
@@ -11,12 +11,12 @@ import subprocess
 from pathlib import Path
 
 # Configuration
-APP_NAME = "Top Car Race 1.1"
+APP_NAME = "TOP CAR RACE 2"
 MAIN_SCRIPT = "main.py"
 ICON = "assets/images/cover.png"  # Will be converted to .ico
 OUTPUT_DIR = "dist"
 BUILD_DIR = "build"
-SPEC_FILE = "TopCarRace.spec"
+SPEC_FILE = "TopCarRace2.spec"
 
 # Assets to include
 ASSETS = [

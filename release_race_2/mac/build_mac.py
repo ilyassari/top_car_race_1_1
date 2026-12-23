@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-macOS .app bundle build script for Top Car Race 1.1 using PyInstaller.
+macOS .app bundle build script for TOP CAR RACE 2 using PyInstaller.
 Run this on macOS to build the application bundle.
 
 Usage:
     python3 build_mac.py
 
 Output:
-    dist/Top Car Race 1.1.app   (macOS application bundle)
-    dist/TopCarRace-1.1.dmg     (optional disk image, if create-dmg is installed)
+    dist/TOP CAR RACE 2.app   (macOS application bundle)
+    dist/TopCarRace2.dmg     (optional disk image, if create-dmg is installed)
 """
 
 import os
@@ -18,14 +18,14 @@ import subprocess
 from pathlib import Path
 
 # Configuration
-APP_NAME = "Top Car Race 1.1"
-APP_ID = "org.ilyassari.TopCarRace"
+APP_NAME = "TOP CAR RACE 2"
+APP_ID = "org.ilyassari.TopCarRace2"
 MAIN_SCRIPT = "main.py"
 ICON = "assets/images/cover.png"  # Will be converted to .icns
 ICON_ICNS = "assets/images/cover.icns"
 OUTPUT_DIR = "dist"
 BUILD_DIR = "build"
-SPEC_FILE = "TopCarRace.spec"
+SPEC_FILE = "TopCarRace2.spec"
 
 # Assets to include
 DATA_DIRS = [
@@ -210,7 +210,7 @@ def clean():
 
 def create_dmg():
     """Create a .dmg disk image if possible."""
-    dmg_path = Path(OUTPUT_DIR) / f"TopCarRace-1.1.dmg"
+    dmg_path = Path(OUTPUT_DIR) / f"TopCarRace2.dmg"
     if shutil.which("create-dmg") or shutil.which("hdiutil"):
         app_path = Path(OUTPUT_DIR) / f"{APP_NAME}.app"
         cmd = f'hdiutil create -volname "{APP_NAME}" -srcfolder "{app_path}" -ov -format UDZO "{dmg_path}"'

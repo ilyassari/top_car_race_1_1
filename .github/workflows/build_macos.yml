@@ -1,4 +1,4 @@
-name: Build macOS .app for Top Car Race 1.1
+name: Build macOS .app for TOP CAR RACE 2
 
 on:
   workflow_dispatch:
@@ -30,19 +30,19 @@ jobs:
           pip install --upgrade pip
           pip install pyinstaller pillow
 
-      - name: Copy project files to release/mac
+      - name: Copy project files to release_race_2/mac
         run: |
-          mkdir -p release/mac
-          cp -r assets game main.py settings.py requirements.txt README.md release/mac/
+          mkdir -p release_race_2/mac
+          cp -r assets game main.py settings.py requirements.txt README.md release_race_2/mac/
 
       - name: Run macOS build script
         run: |
-          cd release/mac
+          cd release_race_2/mac
           python3 build_mac.py
 
       - name: Verify .app bundle exists
         run: |
-          if [ -d "dist/Top Car Race 1.1.app" ]; then
+          if [ -d "dist/TOP CAR RACE 2.app" ]; then
             echo "Build successful"
           else
             echo "Build failed"
@@ -52,10 +52,10 @@ jobs:
       - name: Create .app.zip inside dist/
         run: |
           cd dist
-          zip -r "Top Car Race 1.1.app.zip" "Top Car Race 1.1.app"
+          zip -r "TOP CAR RACE 2.app.zip" "TOP CAR RACE 2.app"
 
-      - name: Upload .app.zip to GitHub Release v1.1
+      - name: Upload .app.zip to GitHub Release v2.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1.1 "dist/Top Car Race 1.1.app.zip#macOS App Bundle" --repo ${{ github.repository }}
+          gh release upload v2.0 "dist/TOP CAR RACE 2.app.zip#macOS App Bundle" --repo ${{ github.repository }}

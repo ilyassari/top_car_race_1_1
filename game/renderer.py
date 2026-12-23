@@ -1,4 +1,4 @@
-"""Rendering for Top Car Race."""
+"""Rendering for TOP CAR RACE 2."""
 import math
 import pygame
 

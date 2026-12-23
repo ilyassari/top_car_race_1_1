@@ -1,4 +1,4 @@
-name: Build Windows .exe for Top Car Race 1.1
+name: Build Windows .exe for TOP CAR RACE 2
 
 on:
   workflow_dispatch:
@@ -27,24 +27,24 @@ jobs:
           pip install --upgrade pip
           pip install pyinstaller pillow
 
-      - name: Copy project files to release/windows
+      - name: Copy project files to release_race_2/windows
         shell: bash
         run: |
-          mkdir -p release/windows/data
-          echo '{"score":{"value":0,"name":""},"distance_m":{"value":0,"name":""},"duration":{"value":0,"name":""},"rivals":{"value":0,"name":""}}' > release/windows/data/highscore.json
-          cp -r assets game main.py settings.py requirements.txt README.md release/windows/
+          mkdir -p release_race_2/windows/data
+          echo '{"score":{"value":0,"name":""},"distance_m":{"value":0,"name":""},"duration":{"value":0,"name":""},"rivals":{"value":0,"name":""}}' > release_race_2/windows/data/highscore.json
+          cp -r assets game main.py settings.py requirements.txt README.md release_race_2/windows/
 
       - name: Run build script
         shell: powershell
         run: |
           $env:PYTHONIOENCODING = "utf-8"
           & ".\venv\Scripts\Activate.ps1"
-          python release/windows/windows_build/build_windows.py
+          python release_race_2/windows/windows_build/build_windows.py
 
       - name: Verify build artifact
         shell: powershell
         run: |
-          if (Test-Path "release\windows\dist\Top Car Race 1.1.exe") {
+          if (Test-Path "release\windows\dist\TOP CAR RACE 2.exe") {
               Write-Host "Build succeeded"
           } else {
               Write-Error "Build failed"
@@ -54,5 +54,5 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TopCarRace1.1-EXE
-          path: "release/windows/dist/Top Car Race 1.1.exe"
+          name: TopCarRace2-EXE
+          path: "release_race_2/windows/dist/TOP CAR RACE 2.exe"

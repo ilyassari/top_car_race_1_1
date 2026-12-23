@@ -2,7 +2,7 @@
 from pathlib import Path
 
 # Screen
-GAME_TITLE = "Top Car Race 1.2"
+GAME_TITLE = "TOP CAR RACE 2"
 SCREEN_WIDTH = 800
 SCREEN_HEIGHT = 600
 FPS = 60

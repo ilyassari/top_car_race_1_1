@@ -1,10 +1,10 @@
-# Top Car Race 1.2
+# TOP CAR RACE 2
 
 ![Top Car Race cover with a red sports car on the starting straight](assets/images/cover.png)
 
 Dodge trucks, taxis and motorcycles across five lanes in this top-down arcade racer built with Pygame Community Edition. Every overtake earns points. A jump can save your run, but each jump costs more than the last. Keep an eye on the fuel gauge and see how far you can go.
 
-## What's new in 1.2
+## What's new in 2.0
 
 - Pick a **Classic** or **Sport** car in one of eight colors. Race on the original **Classic** track or try **Desert Run**, **Snow Pass** and **Night City**.
 - Watch the driver walk to your car, open the door, buckle up and start the engine. The game generates the footsteps, door sounds and engine revs locally.
