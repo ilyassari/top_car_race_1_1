@@ -8,6 +8,7 @@ from settings import (
     GOLD, LANES, MAX_POWER, POWER_BOOST_DRAIN, POWER_IDLE_DRAIN,
     POWER_PER_BOLT, SCREEN_HEIGHT, SCREEN_WIDTH, WHITE,
 )
+from game.utils import pick_free_lane
 
 BOOST_KEY = pygame.K_UP
 
@@ -50,16 +51,14 @@ class PowerPickup(pygame.sprite.Sprite):
     def spawn(cls, player, rivals, fuels, shields, road_speed):
         """Prefer a free lane both at spawn and when the bolt reaches the car."""
         y = -lightning_image().get_height() // 2
-        blocked = {item.rect.centerx for group in (fuels, shields) for item in group
-                   if abs(item.rect.centery - y) < 120}
+        lanes = pick_free_lane(y, fuels, shields, min_gap=120)
         # Rivals travel 2 px/frame slower than road pickups.
         travel = (player.rect.centery - y) * max(1.0, road_speed - 2) / road_speed
         for rival in rivals:
             reach = (player.normal_image.get_height() + rival.rect.height) / 2
             if (abs(rival.rect.centery + travel - player.rect.centery) < reach + 24
                     or abs(rival.rect.centery - y) < rival.rect.height / 2 + 32):
-                blocked.add(rival.rect.centerx)
-        lanes = [x for x in LANES if x not in blocked]
+                lanes = [lane for lane in lanes if lane != rival.rect.centerx]
         return cls(random.choice(lanes), y) if lanes else None
 
 

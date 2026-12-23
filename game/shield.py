@@ -6,6 +6,7 @@ import pygame
 
 from settings import LANES
 from game.assets import load_image
+from game.utils import pick_free_lane
 
 _pickup_image = None
 
@@ -33,17 +34,19 @@ class ShieldPickup(pygame.sprite.Sprite):
         self.rect.centerx = x
         self.rect.centery = y
 
-    def _respawn(self):
+    def _respawn(self, y_min=-10000, y_max=-6000, *blocker_groups):
         # Benzinin yaklaşık iki katı seyrek gelsin diye mesafe iki katı
         # (toplanınca benzin -5000..-3000 doğar, kalkan -10000..-6000).
-        self.rect.centerx = random.choice(LANES)
-        self.rect.centery = random.randint(-10000, -6000)
+        self.rect.centery = random.randint(y_min, y_max)
+        # Aynı şeritte ve yakın yükseklikte başka toplanabilir varsa
+        # oraya doğma; boş bir şerit seç.
+        free = pick_free_lane(self.rect.centery, *blocker_groups)
+        self.rect.centerx = random.choice(free) if free else random.choice(LANES)
 
-    def gathered(self):
-        self._respawn()
+    def gathered(self, *blocker_groups):
+        self._respawn(-10000, -6000, *blocker_groups)
 
-    def update(self, speed=5, *args, **kwargs):
+    def update(self, speed=5, *args, blockers=(), **kwargs):
         self.rect.centery += speed
         if self.rect.top >= 800:
-            self.rect.centerx = random.choice(LANES)
-            self.rect.centery = random.randint(-8000, -5000)
+            self._respawn(-8000, -5000, *blockers)

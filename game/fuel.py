@@ -6,6 +6,7 @@ import pygame
 
 from settings import BASE_DRAIN_PER_SEC, BOOST_FUEL_EXTRA, LANES
 from game.assets import load_image
+from game.utils import pick_free_lane
 
 MAX_FUEL = 500.0
 FUEL_BAR_HEIGHT = 280
@@ -116,16 +117,19 @@ class Fuel(pygame.sprite.Sprite):
         self.rect.bottom = y
         self.amount = random.randint(60, 120)
 
-    def _respawn(self, y_min, y_max):
-        self.rect.centerx = random.choice(LANES)
+    def _respawn(self, y_min, y_max, *blocker_groups):
         self.rect.centery = random.randint(y_min, y_max)
+        # Aynı şeritte ve yakın yükseklikte başka toplanabilir varsa
+        # oraya doğma; boş bir şerit seç.
+        free = pick_free_lane(self.rect.centery, *blocker_groups)
+        self.rect.centerx = random.choice(free) if free else random.choice(LANES)
         self.amount = random.randint(60, 120)
 
-    def gathered(self):
+    def gathered(self, *blocker_groups):
         """Toplandıktan sonra yukarıda yeniden doğar."""
-        self._respawn(-5000, -3000)
+        self._respawn(-5000, -3000, *blocker_groups)
 
-    def update(self, speed=5, *args, **kwargs):
+    def update(self, speed=5, *args, blockers=(), **kwargs):
         self.rect.centery += speed
         if self.rect.top >= 800:
-            self._respawn(-4000, -2000)
+            self._respawn(-4000, -2000, *blockers)

@@ -670,8 +670,10 @@ class Game:
             if rival.rect.top >= 800:
                 self.rivals.remove(rival)
         self._ensure_rival_rows()
-        self.fuels.update(speed=dist_px)
-        self.shields.update(speed=dist_px)
+        self.fuels.update(speed=dist_px,
+                          blockers=(self.shields, self.power_pickups))
+        self.shields.update(speed=dist_px,
+                            blockers=(self.fuels, self.power_pickups))
         self._update_bolts(dist_px, world_speed)
         self.player.update(dt=dt)
         self.fuel_bar.update(dt, world_speed, self._boost_fraction)
