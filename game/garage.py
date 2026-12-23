@@ -70,7 +70,7 @@ class Garage:
         for i, (rect, (_, rgb)) in enumerate(zip(self.SWATCHES, PAINTS)):
             if self.paint == i or rect.collidepoint(mouse):
                 border = GOLD if self.paint == i else DIM
-                pygame.draw.aacircle(screen, border, rect.center, 21, 3)
-            pygame.draw.aacircle(screen, rgb, rect.center, 15)
+                pygame.draw.circle(screen, border, rect.center, 21, 3)
+            pygame.draw.circle(screen, rgb, rect.center, 15)
         renderer.draw_action_buttons((self.CONFIRM, "Select", "ENTER"),
                                      (self.BACK, "Back", "ESC"))

@@ -30,14 +30,14 @@ jobs:
           pip install --upgrade pip
           pip install pyinstaller pillow
 
-      - name: Copy project files to release_race_2/mac
+      - name: Copy project files to release/mac
         run: |
-          mkdir -p release_race_2/mac
-          cp -r assets game main.py settings.py requirements.txt README.md release_race_2/mac/
+          mkdir -p release/mac
+          cp -r assets game main.py settings.py requirements.txt README.md release/mac/
 
       - name: Run macOS build script
         run: |
-          cd release_race_2/mac
+          cd release/mac
           python3 build_mac.py
 
       - name: Verify .app bundle exists

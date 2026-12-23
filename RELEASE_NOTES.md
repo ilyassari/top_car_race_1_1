@@ -51,14 +51,14 @@
 **Manual Build (Optional):**
 ```bash
 # Windows
-cd release_race_2/windows/windows_build/
+cd release/windows/windows_build/
 python -m venv venv
 source venv/Scripts/activate  # or Activate.ps1 for PowerShell
 pip install pyinstaller pillow
 pyinstaller TopCarRace.spec --clean
 
 # macOS
-cd release_race_2/mac/
+cd release/mac/
 python3 -m venv venv
 source venv/bin/activate
 pip install pyinstaller pillow

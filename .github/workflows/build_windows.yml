@@ -27,19 +27,19 @@ jobs:
           pip install --upgrade pip
           pip install pyinstaller pillow
 
-      - name: Copy project files to release_race_2/windows
+      - name: Copy project files to release/windows
         shell: bash
         run: |
-          mkdir -p release_race_2/windows/data
-          echo '{"score":{"value":0,"name":""},"distance_m":{"value":0,"name":""},"duration":{"value":0,"name":""},"rivals":{"value":0,"name":""}}' > release_race_2/windows/data/highscore.json
-          cp -r assets game main.py settings.py requirements.txt README.md release_race_2/windows/
+          mkdir -p release/windows/data
+          echo '{"score":{"value":0,"name":""},"distance_m":{"value":0,"name":""},"duration":{"value":0,"name":""},"rivals":{"value":0,"name":""}}' > release/windows/data/highscore.json
+          cp -r assets game main.py settings.py requirements.txt README.md release/windows/
 
       - name: Run build script
         shell: powershell
         run: |
           $env:PYTHONIOENCODING = "utf-8"
           & ".\venv\Scripts\Activate.ps1"
-          python release_race_2/windows/windows_build/build_windows.py
+          python release/windows/windows_build/build_windows.py
 
       - name: Verify build artifact
         shell: powershell
@@ -55,4 +55,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TopCarRace2-EXE
-          path: "release_race_2/windows/dist/TOP CAR RACE 2.exe"
+          path: "release/windows/dist/TOP CAR RACE 2.exe"
