@@ -11,8 +11,9 @@ data/player.json
 *.egg-info/
 dist/
 build/
-linux/build-tools/
-linux/Top_Car_Race_1.1-x86_64.AppImage
+release/linux/build-tools/
+release/linux/appimage/
+release/linux/*.AppImage
 *.AppImage
 linuxdeploy.AppImage
 appimagetool.AppImage
