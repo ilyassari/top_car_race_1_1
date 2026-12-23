@@ -15,7 +15,6 @@ CUES = tuple((t, "step") for t in FOOTFALLS) + (
 INK = (11, 17, 26)
 SUIT = (233, 239, 242)
 TRIM = (92, 116, 137)
-GOLD = (255, 179, 17)
 
 
 def _ease(t, start, end):
@@ -52,20 +51,27 @@ class _Layer:
         screen.blit(image, image.get_rect(center=center))
 
 
-def _helmet(layer, at, heading):
-    """Gold shell, center stripe, smoked visor and reflected sky."""
+def _helmet(layer, at, heading, paint):
+    """Car-paint shell, center stripe, smoked visor and reflected sky."""
     forward = Vec(1, 0).rotate(heading)
     across = Vec(-forward.y, forward.x)
 
     def p(x, y):
         return at + forward * x + across * y
 
+    # Darker shade for shell base
+    shell_dark = tuple(max(0, c - 60) for c in paint)
+    # Lighter highlight
+    shell_light = tuple(min(255, c + 40) for c in paint)
+    # Bright stripe
+    stripe = tuple(min(255, c + 80) for c in paint)
+
     layer.dot(INK, at, 8.6)
-    layer.dot((170, 72, 8), at, 8.05)
-    layer.dot(GOLD, at - Vec(.45, .55), 7.65)
-    layer.dot((255, 205, 48), at - Vec(1.6, 1.55), 5.8)
+    layer.dot(shell_dark, at, 8.05)
+    layer.dot(paint, at - Vec(.45, .55), 7.65)
+    layer.dot(shell_light, at - Vec(1.6, 1.55), 5.8)
     layer.line(INK, p(-7.3, 0), p(5, 0), 2.8)
-    layer.line((255, 247, 215), p(-7.4, 0), p(4, 0), 1.15)
+    layer.line(stripe, p(-7.4, 0), p(4, 0), 1.15)
     layer.poly(INK, [p(x, y) for x, y in (
         (0, -7.5), (4.4, -7), (7.5, -4.4), (8.5, 0), (7.5, 4.4),
         (4.4, 7), (0, 7.5), (2.9, 3.5), (3.4, 0), (2.9, -3.5))])
@@ -140,7 +146,7 @@ def _walk(screen, center, t, handle, paint):
         layer.dot(SUIT, glove + side * sign - Vec(.45, .55), 1.15)
         layer.line(paint, shoulder, shoulder.lerp(elbow, .38), 4.5)
     nod = .75 * abs(swing) + 2.9 * math.sin(math.pi * enter)
-    _helmet(layer, p(1 + nod, 0), heading + 3 * swing)
+    _helmet(layer, p(1 + nod, 0), heading + 3 * swing, paint)
     layer.blit(screen, center + body * 3)
 
 
@@ -172,7 +178,7 @@ def _door(screen, center, hinge, angle, paint):
     layer.blit(screen, center + hinge * 3)
 
 
-def _cockpit(screen, center, zoom, t):
+def _cockpit(screen, center, zoom, t, paint):
     """The driver settles behind the tinted windshield and pulls the belt across."""
     visibility = _ease(t, 2.67, 2.98) * (1 - _ease(t, 4.55, 5.19))
     if not visibility:
@@ -187,7 +193,7 @@ def _cockpit(screen, center, zoom, t):
     hand = Vec(10, -3).lerp(buckle, _ease(t, 2.95, 3.05) * (1 - _ease(t, 3.3, 3.5)))
     glass.line(TRIM, Vec(10, 5), hand, 4)
     glass.dot(INK, hand, 2.7)
-    _helmet(glass, Vec(.65, -3.1 - 2 * math.sin(math.pi * pull)), -90 - 24 * (1 - pull))
+    _helmet(glass, Vec(.65, -3.1 - 2 * math.sin(math.pi * pull)), -90 - 24 * (1 - pull), paint)
     glass.surface.set_alpha(round(107 * visibility))
     old_clip = screen.get_clip()
     screen.set_clip(pg.Rect(center.x - 25 * zoom, center.y - 34 * zoom, 27 * zoom, 19.5 * zoom))
@@ -262,7 +268,7 @@ class DriverEntry:
         if zoom < 3:
             image = pg.transform.smoothscale_by(self.car, zoom)
         screen.blit(image, image.get_rect(center=center))
-        _cockpit(screen, center, zoom, t)
+        _cockpit(screen, center, zoom, t, self.paint)
         if angle > 0:
             # The left glove takes the inside pull, then slips beneath the roof.
             grip = _ease(t, 3.32, 3.52) * (1 - _ease(t, 3.68, 3.84))
