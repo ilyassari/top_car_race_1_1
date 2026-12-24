@@ -1,0 +1,1 @@
+This folder holds documentation and supplementary materials, such as user guides, screenshots, version notes, and other reference content. It helps players and developers understand the project and its features.

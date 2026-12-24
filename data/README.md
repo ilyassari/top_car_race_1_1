@@ -1,0 +1,1 @@
+This folder stores game data files, including player profiles, high scores, configuration settings, and session progress. Data is typically saved in JSON format and persists between game runs.

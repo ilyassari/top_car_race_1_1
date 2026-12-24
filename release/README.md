@@ -1,0 +1,1 @@
+This folder contains release builds, packaged installers, and distribution files for the game. It may include compiled executables, platform‑specific bundles, and any assets needed to deploy the game to end users.

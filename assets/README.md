@@ -1,0 +1,1 @@
+This folder contains static assets used by the game, such as images, sprites, background graphics, and sound files. These files are loaded by the game engine to render the visual and audio elements of the race.

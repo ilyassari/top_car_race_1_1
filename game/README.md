@@ -1,0 +1,1 @@
+This folder contains the core source code for the game, including Python modules for the player car, rivals, game logic, collision handling, and other gameplay systems. It is the main development folder where the game mechanics are implemented.
