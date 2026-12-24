@@ -2,7 +2,7 @@
 
 ![Top Car Race cover with a red sports car on the starting straight](assets/images/cover.png)
 
-Dodge trucks, taxis and motorcycles across five lanes in this top-down arcade racer built with Pygame Community Edition. Every overtake earns points. A jump can save your run, but each jump costs more than the last. Keep an eye on the fuel gauge and see how far you can go.
+Dodge trucks, taxis and motorcycles across five lanes in this top-down arcade racer built with Pygame Community Edition. Every overtake earns points, and every crash costs health — three stars keep count. A jump can save your run, but each jump costs more than the last. Keep an eye on the fuel gauge and see how far you can go.
 
 ## What's new in 2.0
 
@@ -10,6 +10,7 @@ Dodge trucks, taxis and motorcycles across five lanes in this top-down arcade ra
 - Watch the driver walk to your car, open the door, buckle up and start the engine. The game generates the footsteps, door sounds and engine revs locally.
 - Collect yellow lightning bolts to charge **POWER**, then press `↑` to boost through a gap.
 - Save several players on one computer and compare their best runs on a shared leaderboard.
+- Crashes cost health instead of ending the run. You start with six points — motorcycles take 1, cars 2 and trucks 4 — and three stars in the top-right corner show what's left. A shield soaks up 3 points of a crash.
 
 | Driver entry | Boosting through Night City |
 |:---:|:---:|
@@ -17,7 +18,7 @@ Dodge trucks, taxis and motorcycles across five lanes in this top-down arcade ra
 
 ## Run from source
 
-Open a terminal in the folder containing [main.py](main.py) and [requirements.txt](requirements.txt). The game was tested on Windows with Python 3.13 and `pygame-ce==2.5.8`. These commands run Python directly from the virtual environment, so you can skip activation.
+Open a terminal in the folder containing [main.py](main.py) and [requirements.txt](requirements.txt). The game was tested on Windows with Python 3.13 and on Linux/macOS with Python 3.11, using `pygame-ce==2.5.8`. These commands run Python directly from the virtual environment, so you can skip activation.
 
 ### Windows · PowerShell or Git Bash
 
@@ -43,7 +44,7 @@ After setup, use just the last command for your platform to play again.
 2. Choose a map with the arrow keys and press `Enter`.
 3. Use `←` and `→` to choose a car, then `↑` and `↓` to pick a color. Press `Enter` to reach the main menu. On either selection screen, `Esc` takes you back one step.
 4. Start from the main menu with `Enter`, `←`, `↑`, `→` or `Space`. You can also click one of the driving keys on screen. During the driver animation, `Enter` or `Space` skips to the countdown and `Esc` returns to the menu.
-5. Driving starts automatically at **GO!** Your car blinks for the first three seconds. During that time, you can steer and collect items, and collisions won't end the race or use up a shield. After that, your car gradually accelerates. Each 1,000 m sign adds a little extra speed until you reach the cruising speed limit. You can still boost with POWER.
+5. Driving starts automatically at **GO!** Your car blinks for the first three seconds. During that time, you can steer and collect items, and crashes cost no health and don't use up a shield. After that, your car gradually accelerates. Each 1,000 m sign adds a little extra speed until you reach the cruising speed limit. You can still boost with POWER.
 
 The game asks for all three choices once per launch. From the main menu, you can change the player with `Tab`, the car with `3` or the map with `4`. Retry keeps all three choices.
 
@@ -71,9 +72,11 @@ You earn **10 points every 100 m** and **25 points per overtake**. The first jum
 
 - **Fuel cans** refill the left gauge. Running out of fuel ends the race.
 - **Lightning bolts** add 35 POWER, up to 100. POWER drains by 3.5 units per second while cruising and 20 while boosting. Boosting also uses 15% more fuel at the same speed.
-- **Shields** absorb one collision or expire after six seconds. You can't jump while a shield is active.
+- **Shields** soak up 3 points of a crash, then break. They also expire after six seconds. You can't jump while a shield is active.
 
 **Time your jumps.** A jump costs no extra fuel and normally lasts 0.9 seconds. It can extend to six seconds to clear traffic, and the cooldown gets longer with use. While airborne, you miss fuel cans, bolts and shields.
+
+**Mind your health.** You start with six points, shown as three stars in the top-right corner of the race screen. A full star is two points and a half star is one. A motorcycle crash costs 1 point, a car 2 and a truck 4. A shield cuts 3 points off a crash before it breaks, and the race ends with **You crashed!** when the last point is gone. Your car's paint never shows the damage — only the stars do.
 
 ## Players and records
 
