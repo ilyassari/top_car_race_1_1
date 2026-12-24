@@ -32,8 +32,8 @@ python -m venv .venv
 
 ```bash
 python3 -m venv .venv
-./.venv/bin/python -m pip install -r requirements.txt
-./.venv/bin/python main.py
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
 After setup, use just the last command for your platform to play again.
